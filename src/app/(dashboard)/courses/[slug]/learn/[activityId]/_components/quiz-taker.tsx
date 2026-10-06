@@ -2,10 +2,14 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTRPC } from "~/trpc/react";
 import { seededShuffle } from "~/lib/quiz-utils";
-import type {
-  ClientQuizQuestion,
-  QuizCorrectAnswer,
-  QuizStudentAnswer,
+import {
+  isMatchingOptions,
+  isRecord,
+  isStringArray,
+  type ClientQuizQuestion,
+  type QuizCorrectAnswer,
+  type QuizQuestionOptions,
+  type QuizStudentAnswer,
 } from "~/lib/quiz";
 
 import { useState, useEffect, useMemo, useRef } from "react";
@@ -18,6 +22,7 @@ import {
   Input,
   Progress,
   Radio,
+  Select,
   Space,
   Tag,
   Typography,
@@ -25,6 +30,8 @@ import {
   theme,
 } from "antd";
 import {
+  ArrowDownOutlined,
+  ArrowUpOutlined,
   CheckCircleOutlined,
   ClockCircleOutlined,
   CloseCircleOutlined,
@@ -54,9 +61,22 @@ function QuestionCard({
   question: Question;
   index: number;
   value: QuizStudentAnswer;
-  options: string[];
+  options: QuizQuestionOptions;
   onChange: (value: QuizStudentAnswer) => void;
 }) {
+  const stringOptions = isStringArray(options) ? options : [];
+  const matchingOptions = isMatchingOptions(options) ? options : [];
+  const matchingAnswer = isRecord(value) ? value : {};
+  const orderingAnswer = isStringArray(value) ? value : stringOptions;
+
+  function moveOrderingItem(from: number, to: number) {
+    const next = [...orderingAnswer];
+    const [item] = next.splice(from, 1);
+    if (item === undefined) return;
+    next.splice(to, 0, item);
+    onChange(next);
+  }
+
   return (
     <Card
       key={q.id}
@@ -76,26 +96,15 @@ function QuestionCard({
         {q.prompt}
       </Typography.Text>
 
-      {options.length > 0 &&
-        (q.type === "matching" ||
-          q.type === "ordering" ||
-          q.type === "fill_blank") && (
-          <Space wrap style={{ marginBottom: 12 }}>
-            {options.map((opt, i) => (
-              <Tag key={i}>{opt}</Tag>
-            ))}
-          </Space>
-        )}
-
       {q.type === "multiple_choice" && q.allowMultiple && (
         <Checkbox.Group
-          value={(value as string[]) ?? []}
+          value={isStringArray(value) ? value : []}
           onChange={(checked) => onChange(checked)}
         >
           <Space orientation="vertical">
-            {options.map((opt, i) => (
-              <Checkbox key={i} value={opt}>
-                {opt}
+            {stringOptions.map((option) => (
+              <Checkbox key={option} value={option}>
+                {option}
               </Checkbox>
             ))}
           </Space>
@@ -106,7 +115,10 @@ function QuestionCard({
         q.type === "true_false") && (
         <Radio.Group
           value={value}
-          onChange={(e) => onChange(e.target.value as string)}
+          onChange={(event) => {
+            if (typeof event.target.value === "string")
+              onChange(event.target.value);
+          }}
         >
           <Space orientation="vertical">
             {q.type === "true_false"
@@ -118,32 +130,79 @@ function QuestionCard({
                     False
                   </Radio>,
                 ]
-              : options.map((opt, i) => (
-                  <Radio key={i} value={opt}>
-                    {opt}
+              : stringOptions.map((option) => (
+                  <Radio key={option} value={option}>
+                    {option}
                   </Radio>
                 ))}
           </Space>
         </Radio.Group>
       )}
 
-      {(q.type === "short_answer" ||
-        q.type === "fill_blank" ||
-        q.type === "matching" ||
-        q.type === "ordering") && (
+      {(q.type === "short_answer" || q.type === "fill_blank") && (
         <Input
           placeholder="Your answer…"
-          value={(value as string) ?? ""}
-          onChange={(e) => onChange(e.target.value)}
+          value={typeof value === "string" ? value : ""}
+          onChange={(event) => onChange(event.target.value)}
         />
+      )}
+
+      {q.type === "matching" && (
+        <Space orientation="vertical" style={{ width: "100%" }}>
+          {matchingOptions.map(({ left }) => (
+            <Space key={left} style={{ width: "100%" }}>
+              <Typography.Text style={{ minWidth: 160 }}>
+                {left}
+              </Typography.Text>
+              <Select
+                aria-label={`Match for ${left}`}
+                value={matchingAnswer[left]}
+                style={{ minWidth: 200 }}
+                options={matchingOptions.map(({ right }) => ({
+                  value: right,
+                  label: right,
+                  disabled:
+                    matchingAnswer[left] !== right &&
+                    Object.values(matchingAnswer).includes(right),
+                }))}
+                onChange={(right) =>
+                  onChange({ ...matchingAnswer, [left]: right })
+                }
+              />
+            </Space>
+          ))}
+        </Space>
+      )}
+
+      {q.type === "ordering" && (
+        <Space orientation="vertical" style={{ width: "100%" }}>
+          {orderingAnswer.map((item, itemIndex) => (
+            <Space key={item} style={{ width: "100%" }}>
+              <Tag>{itemIndex + 1}</Tag>
+              <Typography.Text style={{ flex: 1 }}>{item}</Typography.Text>
+              <Button
+                aria-label={`Move ${item} up`}
+                icon={<ArrowUpOutlined />}
+                disabled={itemIndex === 0}
+                onClick={() => moveOrderingItem(itemIndex, itemIndex - 1)}
+              />
+              <Button
+                aria-label={`Move ${item} down`}
+                icon={<ArrowDownOutlined />}
+                disabled={itemIndex === orderingAnswer.length - 1}
+                onClick={() => moveOrderingItem(itemIndex, itemIndex + 1)}
+              />
+            </Space>
+          ))}
+        </Space>
       )}
 
       {q.type === "essay" && (
         <Input.TextArea
           rows={4}
           placeholder="Write your answer…"
-          value={(value as string) ?? ""}
-          onChange={(e) => onChange(e.target.value)}
+          value={typeof value === "string" ? value : ""}
+          onChange={(event) => onChange(event.target.value)}
         />
       )}
     </Card>
@@ -212,22 +271,38 @@ export function QuizTaker({
     return seededShuffle(questions, attemptId);
   }, [attemptQuestionIds, attemptId, quiz?.shuffleQuestions, questions]);
 
-  const hasOptions = (q: Question): boolean =>
-    Array.isArray(q.options) && q.options.length > 0;
-
   const optionsByQuestionId = useMemo(() => {
-    const map = new Map<number, string[]>();
-    for (const q of questions) {
-      const opts = hasOptions(q) ? (q.options as string[]) : [];
-      map.set(
-        q.id,
-        attemptId && quiz?.shuffleAnswers && hasOptions(q)
-          ? seededShuffle(opts, attemptId + q.id)
-          : opts,
-      );
+    const map = new Map<number, QuizQuestionOptions>();
+    for (const question of questions) {
+      const options = question.options;
+      let displayedOptions = options;
+      if (attemptId && (quiz?.shuffleAnswers || question.type === "ordering")) {
+        if (isStringArray(options))
+          displayedOptions = seededShuffle(options, attemptId + question.id);
+        else if (isMatchingOptions(options))
+          displayedOptions = seededShuffle(options, attemptId + question.id);
+      }
+      map.set(question.id, displayedOptions);
     }
     return map;
   }, [questions, attemptId, quiz?.shuffleAnswers]);
+
+  useEffect(() => {
+    if (!attemptId) return;
+    setAnswers((previous) => {
+      const next = { ...previous };
+      let changed = false;
+      for (const question of questions) {
+        if (question.type !== "ordering" || next[question.id] !== undefined)
+          continue;
+        const options = optionsByQuestionId.get(question.id);
+        if (!isStringArray(options)) continue;
+        next[question.id] = options;
+        changed = true;
+      }
+      return changed ? next : previous;
+    });
+  }, [attemptId, optionsByQuestionId, questions]);
 
   const { data: attempts } = useQuery(
     trpc.quiz.getMyAttempts.queryOptions({ activityId }),

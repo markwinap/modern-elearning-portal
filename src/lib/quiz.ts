@@ -12,6 +12,19 @@ export const QUIZ_QUESTION_TYPES = [
 
 export type QuizQuestionType = (typeof QUIZ_QUESTION_TYPES)[number];
 
+export const QUIZ_QUESTION_TYPE_OPTIONS = [
+  { value: "multiple_choice", label: "Multiple Choice" },
+  { value: "true_false", label: "True / False" },
+  { value: "short_answer", label: "Short Answer" },
+  { value: "fill_blank", label: "Fill in the Blank" },
+  { value: "matching", label: "Matching" },
+  { value: "ordering", label: "Ordering" },
+  { value: "essay", label: "Essay" },
+] as const satisfies readonly {
+  value: QuizQuestionType;
+  label: string;
+}[];
+
 export const quizQuestionTypeSchema = z.enum(QUIZ_QUESTION_TYPES);
 
 export interface MatchingOption {
@@ -42,7 +55,7 @@ export type QuizStudentAnswer =
 
 export interface ClientQuizQuestion {
   id: number;
-  type: string;
+  type: QuizQuestionType;
   prompt: string;
   options: QuizQuestionOptions;
   allowMultiple: boolean;
@@ -116,13 +129,17 @@ export function isRecord(value: unknown): value is Record<string, string> {
  * - arrays are sorted so checkbox/multi-select answers are order-independent
  */
 function normalizeForGrading(
+  type: QuizQuestionType,
   value: QuizCorrectAnswer | QuizStudentAnswer,
 ): unknown {
   if (typeof value === "boolean") return String(value);
   if (Array.isArray(value)) {
-    return value
-      .map((item) => (typeof item === "boolean" ? String(item) : item))
-      .sort((a, b) => String(a).localeCompare(String(b)));
+    const normalized = value.map((item) =>
+      typeof item === "boolean" ? String(item) : item,
+    );
+    return type === "multiple_choice"
+      ? normalized.sort((a, b) => String(a).localeCompare(String(b)))
+      : normalized;
   }
   if (isRecord(value)) {
     return Object.fromEntries(
@@ -133,13 +150,14 @@ function normalizeForGrading(
 }
 
 export function gradeAnswer(
+  type: QuizQuestionType,
   correct: QuizCorrectAnswer,
   submitted: QuizStudentAnswer,
 ): boolean {
   if (correct === undefined || submitted === undefined) return false;
   return (
-    JSON.stringify(normalizeForGrading(correct)) ===
-    JSON.stringify(normalizeForGrading(submitted))
+    JSON.stringify(normalizeForGrading(type, correct)) ===
+    JSON.stringify(normalizeForGrading(type, submitted))
   );
 }
 

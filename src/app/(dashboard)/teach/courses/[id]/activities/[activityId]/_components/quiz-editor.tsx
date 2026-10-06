@@ -29,35 +29,28 @@ import {
 } from "@ant-design/icons";
 
 import { QuestionBankBrowser } from "~/components/quiz/question-bank-browser";
+import { QuestionFormFields } from "~/components/quiz/question-form-fields";
 import { FormModal } from "~/components/ui/form-modal";
 import { formatDurationMins } from "~/lib/insight-utils";
 import { toastMutationOptions } from "~/lib/mutation-utils";
+import {
+  DEFAULT_QUESTION_FORM_VALUES,
+  questionFormValuesToPayload,
+  questionToFormValues,
+  type QuestionFormValues,
+} from "~/lib/question-form";
 import { useCrudModal } from "~/lib/use-crud-modal";
 import {
+  isMatchingOptions,
   isStringArray,
   type QuizCorrectAnswer,
   type QuizQuestionOptions,
+  type QuizQuestionType,
 } from "~/lib/quiz";
-
-const QUESTION_TYPES = [
-  { value: "multiple_choice", label: "Multiple Choice" },
-  { value: "true_false", label: "True / False" },
-  { value: "short_answer", label: "Short Answer" },
-  { value: "fill_blank", label: "Fill in the Blank" },
-  { value: "essay", label: "Essay" },
-] as const;
-
-// Question types that support automatic grading via a stored correct answer
-const AUTO_ASSESSED_TYPES = new Set([
-  "multiple_choice",
-  "true_false",
-  "short_answer",
-  "fill_blank",
-]);
 
 interface Question {
   id: number;
-  type: string;
+  type: QuizQuestionType;
   prompt: string;
   options: QuizQuestionOptions;
   correctAnswer: QuizCorrectAnswer;
@@ -85,16 +78,6 @@ interface Props {
   initialQuestions: Question[];
 }
 
-interface QuestionFormValues {
-  type: string;
-  prompt: string;
-  points: number;
-  options: string;
-  correctAnswer?: string | string[];
-  allowMultiple?: boolean;
-  recommendedTimeMins: number;
-}
-
 interface SettingsFormValues {
   timeLimitSecs: number | null;
   maxAttempts: number;
@@ -119,15 +102,13 @@ export function QuizEditor({
   const {
     isOpen: questionModalOpen,
     editing: editingQuestion,
-    openCreate: openCreateQuestionModal,
+    openCreate: openCreateQuestionModalState,
     openEdit: openEditQuestionModal,
     close: closeQuestionModalState,
   } = useCrudModal<Question>();
   const [questionForm] = Form.useForm<QuestionFormValues>();
   const [settingsForm] = Form.useForm<SettingsFormValues>();
   const { message: messageApi } = App.useApp();
-  const [questionType, setQuestionType] = useState("multiple_choice");
-  const [allowMultiple, setAllowMultiple] = useState(false);
   const [previewQuestion, setPreviewQuestion] = useState<Question | null>(null);
   const queryClient = useQueryClient();
 
@@ -135,15 +116,6 @@ export function QuizEditor({
     "questionsPerAttempt",
     settingsForm,
   );
-
-  const watchedOptions = Form.useWatch<string>("options", questionForm);
-  const parsedOptions =
-    typeof watchedOptions === "string"
-      ? watchedOptions
-          .split("\n")
-          .map((o) => o.trim())
-          .filter(Boolean)
-      : [];
 
   const upsertQuiz = useMutation(
     trpc.quiz.upsertQuiz.mutationOptions({
@@ -242,84 +214,43 @@ export function QuizEditor({
   function closeQuestionModal() {
     closeQuestionModalState();
     questionForm.resetFields();
-    setQuestionType("multiple_choice");
-    setAllowMultiple(false);
   }
 
-  function openEditModal(q: Question) {
-    const optionsStr = isStringArray(q.options) ? q.options.join("\n") : "";
-    const correctAnswerValue: string | string[] | undefined = Array.isArray(
-      q.correctAnswer,
-    )
-      ? q.correctAnswer
-      : typeof q.correctAnswer === "string"
-        ? q.correctAnswer
-        : q.correctAnswer != null
-          ? JSON.stringify(q.correctAnswer)
-          : undefined;
-    questionForm.setFieldsValue({
-      type: q.type,
-      prompt: q.prompt,
-      points: q.points,
-      options: optionsStr,
-      correctAnswer: correctAnswerValue,
-      allowMultiple: q.allowMultiple,
-      recommendedTimeMins: q.recommendedTimeMins ?? 1,
-    });
-    setQuestionType(q.type);
-    setAllowMultiple(q.allowMultiple);
-    openEditQuestionModal(q);
+  function openCreateQuestionModal() {
+    questionForm.setFieldsValue(DEFAULT_QUESTION_FORM_VALUES);
+    openCreateQuestionModalState();
+  }
+
+  function openEditModal(question: Question) {
+    questionForm.setFieldsValue(questionToFormValues(question));
+    openEditQuestionModal(question);
   }
 
   function handleQuestionSubmit(values: QuestionFormValues) {
-    const options =
-      values.type === "multiple_choice" && values.options
-        ? values.options
-            .split("\n")
-            .map((o) => o.trim())
-            .filter(Boolean)
-        : undefined;
-    const type = values.type as
-      | "multiple_choice"
-      | "true_false"
-      | "short_answer"
-      | "fill_blank"
-      | "matching"
-      | "ordering"
-      | "essay";
-    const correctAnswer =
-      AUTO_ASSESSED_TYPES.has(values.type) &&
-      values.correctAnswer &&
-      values.correctAnswer.length > 0
-        ? values.correctAnswer
-        : undefined;
-    const allowMultipleValue =
-      values.type === "multiple_choice" ? !!values.allowMultiple : false;
-
+    const payload = questionFormValuesToPayload(values);
     if (editingQuestion) {
-      updateQuestion.mutate({
-        id: editingQuestion.id,
-        type,
-        prompt: values.prompt,
-        options,
-        correctAnswer,
-        allowMultiple: allowMultipleValue,
-        points: values.points,
-        recommendedTimeMins: values.recommendedTimeMins,
-      });
+      updateQuestion.mutate({ id: editingQuestion.id, ...payload });
     } else {
       createQuestion.mutate({
         quizActivityId: activityId,
-        type,
-        prompt: values.prompt,
-        options,
-        correctAnswer,
-        allowMultiple: allowMultipleValue,
-        points: values.points,
+        ...payload,
         order: questions.length,
-        recommendedTimeMins: values.recommendedTimeMins,
       });
     }
+  }
+
+  async function refreshQuestions() {
+    const refreshed = await queryClient.fetchQuery(
+      trpc.quiz.listQuestions.queryOptions({ activityId }),
+    );
+    setQuestions(
+      refreshed.map((question) => ({
+        ...question,
+        options: question.options ?? undefined,
+        correctAnswer: question.correctAnswer ?? undefined,
+        recommendedTimeMins: question.recommendedTimeMins ?? undefined,
+      })),
+    );
   }
 
   return (
@@ -454,7 +385,10 @@ export function QuizEditor({
         </Card>
 
         <Card title="Add from question bank">
-          <QuestionBankBrowser quizActivityId={activityId} />
+          <QuestionBankBrowser
+            quizActivityId={activityId}
+            onQuestionsAdded={refreshQuestions}
+          />
         </Card>
 
         {/* Questions */}
@@ -573,19 +507,29 @@ export function QuizEditor({
                 <Tag>False</Tag>
               </Space>
             )}
-            {Array.isArray(previewQuestion.options) &&
-              previewQuestion.options.length > 0 &&
-              previewQuestion.type !== "true_false" && (
-                <Space orientation="vertical">
-                  {previewQuestion.options.map((opt, i) =>
-                    typeof opt === "string" ? <Tag key={i}>{opt}</Tag> : null,
-                  )}
-                </Space>
-              )}
+            {isStringArray(previewQuestion.options) && (
+              <Space orientation="vertical">
+                {previewQuestion.options.map((option, index) => (
+                  <Tag key={option}>
+                    {previewQuestion.type === "ordering"
+                      ? `${index + 1}. `
+                      : ""}
+                    {option}
+                  </Tag>
+                ))}
+              </Space>
+            )}
+            {isMatchingOptions(previewQuestion.options) && (
+              <Space orientation="vertical">
+                {previewQuestion.options.map(({ left, right }) => (
+                  <Tag key={left}>
+                    {left} → {right}
+                  </Tag>
+                ))}
+              </Space>
+            )}
             {(previewQuestion.type === "short_answer" ||
               previewQuestion.type === "fill_blank" ||
-              previewQuestion.type === "matching" ||
-              previewQuestion.type === "ordering" ||
               previewQuestion.type === "essay") && (
               <Input placeholder="Student answer" disabled value="" />
             )}
@@ -600,114 +544,10 @@ export function QuizEditor({
         onCancel={closeQuestionModal}
         confirmLoading={createQuestion.isPending || updateQuestion.isPending}
         width={600}
-        initialValues={{
-          type: "multiple_choice",
-          points: 1,
-          recommendedTimeMins: 1,
-        }}
+        initialValues={DEFAULT_QUESTION_FORM_VALUES}
         onFinish={handleQuestionSubmit}
       >
-        <Form.Item
-          name="type"
-          label="Question Type"
-          rules={[{ required: true }]}
-        >
-          <Select
-            options={[...QUESTION_TYPES]}
-            onChange={(v) => {
-              setQuestionType(v as string);
-              setAllowMultiple(false);
-              questionForm.setFieldValue("correctAnswer", undefined);
-              questionForm.setFieldValue("allowMultiple", false);
-            }}
-          />
-        </Form.Item>
-        <Form.Item
-          name="prompt"
-          label="Question Prompt"
-          rules={[{ required: true }]}
-        >
-          <Input.TextArea rows={3} placeholder="Enter the question text…" />
-        </Form.Item>
-        {questionType === "multiple_choice" && (
-          <Form.Item
-            name="options"
-            label="Answer Options"
-            extra="Enter one option per line"
-            rules={[{ required: true, message: "Provide at least one option" }]}
-          >
-            <Input.TextArea
-              rows={4}
-              placeholder={"Option A\nOption B\nOption C"}
-            />
-          </Form.Item>
-        )}
-        {questionType === "multiple_choice" && (
-          <Form.Item name="allowMultiple" valuePropName="checked">
-            <Checkbox
-              onChange={(e) => {
-                setAllowMultiple(e.target.checked);
-                questionForm.setFieldValue("correctAnswer", undefined);
-              }}
-            >
-              Allow multiple correct answers (students select via checkboxes)
-            </Checkbox>
-          </Form.Item>
-        )}
-        {questionType === "multiple_choice" && (
-          <Form.Item
-            name="correctAnswer"
-            label="Correct Answer"
-            extra={
-              allowMultiple
-                ? "Select every option that counts as correct"
-                : "Must match one of the options above exactly"
-            }
-          >
-            <Select
-              mode={allowMultiple ? "multiple" : undefined}
-              options={parsedOptions.map((o) => ({ value: o, label: o }))}
-              placeholder={
-                allowMultiple
-                  ? "Select correct options"
-                  : "Select correct option"
-              }
-              allowClear
-              notFoundContent="Enter options above first"
-            />
-          </Form.Item>
-        )}
-        {questionType === "true_false" && (
-          <Form.Item name="correctAnswer" label="Correct Answer">
-            <Select
-              options={[
-                { value: "true", label: "True" },
-                { value: "false", label: "False" },
-              ]}
-              placeholder="Select correct answer"
-              allowClear
-            />
-          </Form.Item>
-        )}
-        {(questionType === "short_answer" || questionType === "fill_blank") && (
-          <Form.Item
-            name="correctAnswer"
-            label="Expected Answer"
-            extra="Student answer must match exactly (case-sensitive)"
-          >
-            <Input placeholder="Enter expected answer" />
-          </Form.Item>
-        )}
-        <Form.Item name="points" label="Points" rules={[{ required: true }]}>
-          <InputNumber min={1} style={{ width: 120 }} />
-        </Form.Item>
-        <Form.Item
-          name="recommendedTimeMins"
-          label="Recommended Time (minutes)"
-          extra="Estimated time a student should spend on this question."
-        >
-          <InputNumber min={0} style={{ width: 120 }} />
-        </Form.Item>
+        <QuestionFormFields form={questionForm} />
       </FormModal>
 
       <Divider />

@@ -360,7 +360,7 @@ export const quizRouter = createTRPCRouter({
         }
 
         const correctAnswer = question.correctAnswer ?? undefined;
-        const isCorrect = gradeAnswer(correctAnswer, answer);
+        const isCorrect = gradeAnswer(question.type, correctAnswer, answer);
         if (isCorrect) score += question.points;
         return [
           {

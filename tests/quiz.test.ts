@@ -23,9 +23,9 @@ describe("quiz type guards", () => {
     expect(isValidOptionsForType("true_false", undefined)).toBe(true);
     expect(isValidOptionsForType("short_answer", undefined)).toBe(true);
     expect(isValidOptionsForType("essay", undefined)).toBe(true);
-    expect(isValidOptionsForType("matching", [
-      { left: "A", right: "B" },
-    ])).toBe(true);
+    expect(isValidOptionsForType("matching", [{ left: "A", right: "B" }])).toBe(
+      true,
+    );
   });
 
   it("validates correct answers per question type", () => {
@@ -71,32 +71,39 @@ describe("quiz type guards", () => {
 
 describe("gradeAnswer", () => {
   it("grades multiple choice single answer", () => {
-    expect(gradeAnswer("a", "a")).toBe(true);
-    expect(gradeAnswer("a", "b")).toBe(false);
+    expect(gradeAnswer("multiple_choice", "a", "a")).toBe(true);
+    expect(gradeAnswer("multiple_choice", "a", "b")).toBe(false);
   });
 
   it("grades multiple choice multi-select answers order-independently", () => {
-    expect(gradeAnswer(["a", "b"], ["b", "a"])).toBe(true);
-    expect(gradeAnswer(["a", "b"], ["a"])).toBe(false);
+    expect(gradeAnswer("multiple_choice", ["a", "b"], ["b", "a"])).toBe(true);
+    expect(gradeAnswer("multiple_choice", ["a", "b"], ["a"])).toBe(false);
   });
 
   it("grades true/false after normalizing booleans", () => {
-    expect(gradeAnswer("true", true)).toBe(true);
-    expect(gradeAnswer("false", false)).toBe(true);
-    expect(gradeAnswer("true", "false")).toBe(false);
+    expect(gradeAnswer("true_false", "true", true)).toBe(true);
+    expect(gradeAnswer("true_false", "false", false)).toBe(true);
+    expect(gradeAnswer("true_false", "true", "false")).toBe(false);
   });
 
   it("grades short answer case-sensitively", () => {
-    expect(gradeAnswer("Paris", "Paris")).toBe(true);
-    expect(gradeAnswer("Paris", "paris")).toBe(false);
+    expect(gradeAnswer("short_answer", "Paris", "Paris")).toBe(true);
+    expect(gradeAnswer("short_answer", "Paris", "paris")).toBe(false);
   });
 
   it("grades matching by sorted key/value pairs", () => {
-    expect(gradeAnswer({ b: "2", a: "1" }, { a: "1", b: "2" })).toBe(true);
-    expect(gradeAnswer({ a: "1" }, { a: "2" })).toBe(false);
+    expect(
+      gradeAnswer("matching", { b: "2", a: "1" }, { a: "1", b: "2" }),
+    ).toBe(true);
+    expect(gradeAnswer("matching", { a: "1" }, { a: "2" })).toBe(false);
+  });
+
+  it("grades ordering answers in sequence", () => {
+    expect(gradeAnswer("ordering", ["a", "b"], ["a", "b"])).toBe(true);
+    expect(gradeAnswer("ordering", ["a", "b"], ["b", "a"])).toBe(false);
   });
 
   it("returns false when the correct answer is undefined", () => {
-    expect(gradeAnswer(undefined, "anything")).toBe(false);
+    expect(gradeAnswer("essay", undefined, "anything")).toBe(false);
   });
 });
