@@ -37,5 +37,27 @@
       }
     }
   },
-  "plugin": ["opencode-codebase-index"]
+  "plugin": ["opencode-codebase-index"],
+  "mcp": {
+    "context7": {
+      "type": "remote",
+      "url": "https://mcp.context7.com/mcp",
+      "enabled": true
+    },
+    "playwright": {
+      "type": "local",
+      "command": ["pnpm", "dlx", "@playwright/mcp@latest"],
+      "enabled": true
+    },
+    "postgres": {
+      "type": "local",
+      "command": ["pnpm", "dlx", "@microsoft/postgres-mcp", "run"],
+      "enabled": true
+    },
+    "github": {
+      "type": "remote",
+      "url": "https://api.githubcopilot.com/mcp/",
+      "enabled": true
+    }
+  }
 }

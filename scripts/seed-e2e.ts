@@ -58,10 +58,19 @@ async function main() {
   const teacherPassword = process.env.E2E_TEACHER_PASSWORD;
   const studentEmail = process.env.E2E_STUDENT_EMAIL;
   const studentPassword = process.env.E2E_STUDENT_PASSWORD;
+  const adminEmail = process.env.E2E_ADMIN_EMAIL;
+  const adminPassword = process.env.E2E_ADMIN_PASSWORD;
 
-  if (!teacherEmail || !teacherPassword || !studentEmail || !studentPassword) {
+  if (
+    !teacherEmail ||
+    !teacherPassword ||
+    !studentEmail ||
+    !studentPassword ||
+    !adminEmail ||
+    !adminPassword
+  ) {
     throw new Error(
-      "E2E_TEACHER_EMAIL, E2E_TEACHER_PASSWORD, E2E_STUDENT_EMAIL and E2E_STUDENT_PASSWORD must be set in .env",
+      "E2E_TEACHER_EMAIL, E2E_TEACHER_PASSWORD, E2E_STUDENT_EMAIL, E2E_STUDENT_PASSWORD, E2E_ADMIN_EMAIL and E2E_ADMIN_PASSWORD must be set in .env",
     );
   }
 
@@ -76,6 +85,11 @@ async function main() {
     email: studentEmail,
     password: studentPassword,
   });
+  const admin = await getOrCreateUser({
+    name: "E2E Admin",
+    email: adminEmail,
+    password: adminPassword,
+  });
 
   await db
     .update(user)
@@ -85,6 +99,10 @@ async function main() {
     .update(user)
     .set({ emailVerified: true })
     .where(eq(user.id, student.id));
+  await db
+    .update(user)
+    .set({ role: "admin", emailVerified: true })
+    .where(eq(user.id, admin.id));
 
   console.log("Creating E2E course, section, quiz and questions...");
 

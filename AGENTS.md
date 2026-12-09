@@ -61,6 +61,20 @@ src/
 └── env.js                        # T3 env validation (t3-env-nextjs)
 ```
 
+Top-level directories outside `src/`:
+
+```text
+e2e/                              # Playwright end-to-end tests (see E2E Testing below)
+├── auth.setup.ts                 # Signs in teacher/student/admin, saves session state to e2e/.auth/
+├── accessibility/                # axe-core checks (public + authenticated pages)
+├── admin/                        # Admin-only flows
+├── student/                      # Student-only flows
+├── mobile/                       # Mobile-viewport flows
+└── *.spec.ts                     # Top-level feature specs (catalog, quiz editor, ...)
+scripts/                          # One-off maintenance scripts (seed-e2e.ts, migrations)
+tests/                            # Vitest unit & integration tests (tests/integration/ uses a real DB)
+```
+
 ## Code Style
 
 - Use `function` keyword for React components and tRPC routers (not arrow functions at top-level)
@@ -85,3 +99,52 @@ src/
 - Never trust client-provided IDs — always verify ownership in the procedure.
 - Validate and sanitize all user input with Zod before database operations.
 - Use `getSession()` from `~/server/better-auth/server` for session checks in Server Components.
+
+## E2E Testing (Playwright)
+
+End-to-end tests live in `e2e/` and run with `@playwright/test` against a real
+Next.js dev server (auto-started by the `webServer` config on `http://localhost:3000`).
+Unit/integration tests use Vitest and live in `tests/` — don't mix the two.
+
+### Running tests
+
+```bash
+pnpm test:e2e:install   # one-time: browser binaries + system deps (sudo apt)
+pnpm seed:e2e           # one-time per DB: E2E users + quiz fixture data
+pnpm test:e2e           # full suite (setup project runs first)
+pnpm test:e2e --grep "quiz"          # filter by test name
+pnpm test:e2e e2e/accessibility      # run a subset directory
+```
+
+### Setup requirements
+
+- **Database**: runs locally in Docker (`postgres:16`, container
+  `modern-elearning-portal-postgres`, port 5432). The Drizzle client prefers
+  `TEST_DATABASE_URL` over `DATABASE_URL` when set — migrate both databases
+  (`pnpm db:migrate`, and once with `DATABASE_URL` overridden to the test URL).
+- `E2E_TEACHER_EMAIL`/`E2E_TEACHER_PASSWORD`, `E2E_STUDENT_EMAIL`/`E2E_STUDENT_PASSWORD`,
+  `E2E_ADMIN_EMAIL`/`E2E_ADMIN_PASSWORD` must be set in `.env` (see `.env.example`).
+  These are read directly by Playwright/seed scripts — they are **not** validated by `src/env.js`.
+- `pnpm seed:e2e` creates the three users (roles: teacher/student/admin), an
+  "E2E Quiz Course" with a quiz, and writes seeded IDs to `e2e/e2e-fixtures.json`.
+  Specs that need fixture data read that file — never hardcode IDs.
+- Requires a running PostgreSQL database (`DATABASE_URL`).
+
+### Conventions for writing tests
+
+- **Auth**: never sign in inside individual specs. `e2e/auth.setup.ts` signs in once
+  per role and saves storage state to `e2e/.auth/{teacher,student,admin}.json`;
+  the Playwright projects (`chromium`, `chromium-student`, `chromium-admin`,
+  `mobile-student`) inject the right state automatically. Pick the project that
+  matches the role/viewport you're testing.
+- **Artifacts are gitignored**: `e2e/.auth/`, `e2e/e2e-fixtures.json`,
+  `playwright-report/`, `test-results/` — never commit session cookies or reports.
+- **Headless-first**: tests must pass headless on a Linux server (no Xvfb needed).
+  Avoid fixed `waitForTimeout` sleeps; use Playwright auto-waiting assertions
+  (`expect(page).toHaveURL(...)`, `toBeVisible()`).
+- **Ant Design timing**: antd animations/transitions can lag assertions — prefer
+  web-first assertions over arbitrary waits.
+- **Accessibility**: new user-facing pages should get axe-core coverage in
+  `e2e/accessibility/` (uses `@axe-core/playwright`); CI runs these.
+- Keep `workers: 1` semantics in mind: tests share one database and must not
+  depend on execution order beyond the `setup` project dependency.

@@ -91,8 +91,18 @@ pnpm install
 cp .env.example .env
 # Edit .env with your PostgreSQL URL, Better Auth secret, and optional GitHub OAuth credentials
 
+# 2b. (optional) Start a local PostgreSQL 16 in Docker
+./start-database.sh      # reads DATABASE_URL from .env; container "<db-name>-postgres" on port 5432
+
 # 3. Set up the database
 pnpm db:push            # development only; use pnpm db:migrate in production
+```
+
+> **Note:** the Drizzle client (`src/server/db/index.ts`) prefers `TEST_DATABASE_URL`
+> over `DATABASE_URL` when it is set, in every environment. If you set both (as
+> `.env.example` does), apply migrations to **both** databases:
+> `pnpm db:migrate` for `DATABASE_URL`, then
+> `DATABASE_URL=<test-url> pnpm db:migrate` for the test database.
 
 # 4. Start the dev server
 pnpm dev                # http://localhost:3000
@@ -114,7 +124,8 @@ pnpm dev                # http://localhost:3000
 | `pnpm test`                               | Run unit & integration tests (Vitest)         |
 | `pnpm test:watch`                         | Run unit tests in watch mode                  |
 | `pnpm test:coverage`                      | Run tests and generate a coverage report      |
-| `pnpm test:e2e:install`                   | Download Playwright browser binaries          |
+| `pnpm test:e2e:install`                   | Download Playwright browser binaries + system deps |
+| `pnpm seed:e2e`                           | Seed E2E users (teacher/student/admin) and quiz fixture data |
 | `pnpm test:e2e`                           | Run end-to-end tests (Playwright)             |
 | `pnpm test:e2e:ui`                        | Run end-to-end tests in Playwright's UI mode  |
 
@@ -128,7 +139,7 @@ See [`.env.example`](.env.example) for the full list. Required variables:
 - `BETTER_AUTH_GITHUB_CLIENT_ID` / `BETTER_AUTH_GITHUB_CLIENT_SECRET` — optional GitHub OAuth
 - `TAVILY_API_KEY` — optional, for Tavily MCP
 - `OPENWEBUI_API_KEY` — optional, for Open WebUI
-- `E2E_TEACHER_EMAIL` / `E2E_TEACHER_PASSWORD` and `E2E_STUDENT_EMAIL` / `E2E_STUDENT_PASSWORD` — optional, only needed to run authenticated Playwright e2e tests (see [Testing](#testing))
+- `E2E_TEACHER_EMAIL` / `E2E_TEACHER_PASSWORD`, `E2E_STUDENT_EMAIL` / `E2E_STUDENT_PASSWORD`, and `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD` — optional, only needed to seed and run authenticated Playwright e2e tests (see [Testing](#testing))
 
 ## Testing
 
@@ -144,8 +155,20 @@ pnpm test
 pnpm test:coverage
 
 # Run e2e tests (requires a running dev server via Playwright's webServer config)
-pnpm test:e2e:install
+pnpm test:e2e:install   # one-time: browsers + system libraries (needs sudo for apt deps)
+pnpm seed:e2e           # one-time per DB: creates teacher/student/admin users + quiz fixture
 pnpm test:e2e
+```
+
+E2E tests run headless on Linux servers out of the box. Authenticated specs
+reuse saved session state from `e2e/auth.setup.ts` (stored in `e2e/.auth/`,
+gitignored), and quiz specs read seeded IDs from `e2e/e2e-fixtures.json`
+(gitignored). Test artifacts (`playwright-report/`, `test-results/`) are
+gitignored as well. The Playwright MCP server (`@playwright/mcp`) can be added
+to OpenCode for agent-driven browser testing:
+
+```sh
+opencode mcp add playwright -- pnpm dlx @playwright/mcp@latest
 ```
 
 ### Integration tests
