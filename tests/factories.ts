@@ -31,13 +31,23 @@ export async function getOrCreateTestCategory() {
     where: eq(categories.slug, slug),
   });
   if (existing) return existing;
+  // onConflictDoNothing makes this race-safe when parallel vitest workers
+  // create the shared test category at the same time.
   const [created] = await db
     .insert(categories)
     .values({ name: "Test Category", slug })
+    .onConflictDoNothing()
     .returning();
-  if (!created) throw new Error("Failed to create test category");
-  cachedTestCategoryId = created.id;
-  return created;
+  if (created) {
+    cachedTestCategoryId = created.id;
+    return created;
+  }
+  const raced = await db.query.categories.findFirst({
+    where: eq(categories.slug, slug),
+  });
+  if (!raced) throw new Error("Failed to create test category");
+  cachedTestCategoryId = raced.id;
+  return raced;
 }
 
 export async function createTestUser(
@@ -86,7 +96,9 @@ export async function createTestCourse(
     .insert(courses)
     .values({
       title: overrides.title ?? `Test Course ${courseCounter}`,
-      slug: `test-course-${courseCounter}-${Date.now()}`,
+      // UUID-based slug: Date.now() counters collide when vitest workers
+      // create courses in parallel against the shared test database.
+      slug: `test-course-${courseCounter}-${crypto.randomUUID()}`,
       description: overrides.description ?? "A course created for testing.",
       categoryId,
       locationType: overrides.locationType ?? "online",

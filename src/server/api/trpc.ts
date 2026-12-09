@@ -9,7 +9,7 @@
 
 import { initTRPC, TRPCError } from "@trpc/server";
 import superjson from "superjson";
-import { ZodError } from "zod";
+import { z, ZodError } from "zod";
 
 import { RATE_LIMIT_CONFIG } from "~/lib/rate-limit-config";
 import { auth } from "~/server/better-auth";
@@ -60,7 +60,7 @@ const t = initTRPC.context<typeof createTRPCContext>().create({
       data: {
         ...shape.data,
         zodError:
-          error.cause instanceof ZodError ? error.cause.flatten() : null,
+          error.cause instanceof ZodError ? z.flattenError(error.cause) : null,
       },
     };
   },
@@ -156,6 +156,9 @@ const authMiddleware = t.middleware(({ ctx, next }) => {
   if (!ctx.session?.user) {
     throw new TRPCError({ code: "UNAUTHORIZED" });
   }
+  if (ctx.session.user.banned) {
+    throw new TRPCError({ code: "FORBIDDEN", message: "Account is banned" });
+  }
   return next({
     ctx: {
       session: { ...ctx.session, user: ctx.session.user },
@@ -166,6 +169,9 @@ const authMiddleware = t.middleware(({ ctx, next }) => {
 const requireTeacher = t.middleware(({ ctx, next }) => {
   if (!ctx.session?.user) {
     throw new TRPCError({ code: "UNAUTHORIZED" });
+  }
+  if (ctx.session.user.banned) {
+    throw new TRPCError({ code: "FORBIDDEN", message: "Account is banned" });
   }
   const role = ctx.session.user.role;
   if (role !== "teacher" && role !== "admin") {
@@ -184,6 +190,9 @@ const requireTeacher = t.middleware(({ ctx, next }) => {
 const requireAdmin = t.middleware(({ ctx, next }) => {
   if (!ctx.session?.user) {
     throw new TRPCError({ code: "UNAUTHORIZED" });
+  }
+  if (ctx.session.user.banned) {
+    throw new TRPCError({ code: "FORBIDDEN", message: "Account is banned" });
   }
   const role = ctx.session.user.role;
   if (role !== "admin") {

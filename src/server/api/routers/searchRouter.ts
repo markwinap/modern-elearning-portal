@@ -18,6 +18,12 @@ export const searchRouter = createTRPCRouter({
   search: protectedProcedure
     .input(searchInputSchema)
     .query(async ({ ctx, input }) => {
-      return search(ctx.db, input);
+      return search(ctx.db, {
+        ...input,
+        scope: {
+          userId: ctx.session.user.id,
+          isAdmin: ctx.session.user.role === "admin",
+        },
+      });
     }),
 });

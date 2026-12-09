@@ -52,53 +52,83 @@ describe("rate-limit utility", () => {
     ).toBe("user:user_123:protected");
   });
 
-  it("extracts the first forwarded-for IP", () => {
+  it("ignores forwarding headers when the proxy is not trusted", () => {
+    delete process.env.TRUST_PROXY;
+    delete process.env.VERCEL;
     const headers = new Headers({
       "x-forwarded-for": "203.0.113.1, 70.41.3.18",
+      "x-real-ip": "203.0.113.9",
     });
-    expect(getClientIp(headers)).toBe("203.0.113.1");
+    expect(getClientIp(headers)).toBe("unknown");
+  });
+
+  it("extracts the first forwarded-for IP when the proxy is trusted", () => {
+    process.env.TRUST_PROXY = "true";
+    try {
+      const headers = new Headers({
+        "x-forwarded-for": "203.0.113.1, 70.41.3.18",
+      });
+      expect(getClientIp(headers)).toBe("203.0.113.1");
+    } finally {
+      delete process.env.TRUST_PROXY;
+    }
+  });
+
+  it("falls back to x-real-ip when forwarded-for is absent", () => {
+    process.env.TRUST_PROXY = "true";
+    try {
+      const headers = new Headers({ "x-real-ip": "203.0.113.9" });
+      expect(getClientIp(headers)).toBe("203.0.113.9");
+    } finally {
+      delete process.env.TRUST_PROXY;
+    }
   });
 });
 
 describe("audit log helper", () => {
   it("records an audit event with resource, metadata, and request details", async () => {
     const actionName = `test.audit.${Date.now()}`;
-    await logAuditEvent(
-      {
-        session: undefined,
-        headers: new Headers({
-          "user-agent": "vitest",
-          "x-forwarded-for": "198.51.100.1",
-        }),
-      },
-      {
-        action: actionName,
-        resourceType: "test_resource",
-        resourceId: 42,
-        metadata: { detail: "test metadata" },
-      },
-    );
-
-    const rows = await db
-      .select()
-      .from(auditLogs)
-      .where(
-        and(
-          eq(auditLogs.action, actionName),
-          eq(auditLogs.resourceType, "test_resource"),
-        ),
+    process.env.TRUST_PROXY = "true";
+    try {
+      await logAuditEvent(
+        {
+          session: undefined,
+          headers: new Headers({
+            "user-agent": "vitest",
+            "x-forwarded-for": "198.51.100.1",
+          }),
+        },
+        {
+          action: actionName,
+          resourceType: "test_resource",
+          resourceId: 42,
+          metadata: { detail: "test metadata" },
+        },
       );
 
-    expect(rows.length).toBe(1);
-    const log = rows[0];
-    expect(log).toBeDefined();
-    if (!log) return;
-    expect(log.actorId).toBeNull();
-    expect(log.ipAddress).toBe("198.51.100.1");
-    expect(log.userAgent).toBe("vitest");
-    expect(log.resourceId).toBe("42");
-    expect(log.metadata).toEqual({ detail: "test metadata" });
+      const rows = await db
+        .select()
+        .from(auditLogs)
+        .where(
+          and(
+            eq(auditLogs.action, actionName),
+            eq(auditLogs.resourceType, "test_resource"),
+          ),
+        );
 
-    await db.delete(auditLogs).where(eq(auditLogs.id, log.id));
+      expect(rows.length).toBe(1);
+      const log = rows[0];
+      expect(log).toBeDefined();
+      if (!log) return;
+      expect(log.actorId).toBeNull();
+      expect(log.ipAddress).toBe("198.51.100.1");
+      expect(log.userAgent).toBe("vitest");
+      expect(log.resourceId).toBe("42");
+      expect(log.metadata).toEqual({ detail: "test metadata" });
+
+      await db.delete(auditLogs).where(eq(auditLogs.id, log.id));
+    } finally {
+      delete process.env.TRUST_PROXY;
+    }
   });
 });

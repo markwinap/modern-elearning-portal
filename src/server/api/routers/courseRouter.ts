@@ -115,6 +115,15 @@ export const courseRouter = createTRPCRouter({
         .limit(1);
       if (!course) throw new TRPCError({ code: "NOT_FOUND" });
 
+      // Draft/archived courses are only visible to their teacher and admins
+      // (this procedure backs the /teach management pages).
+      const isOwner =
+        ctx.session.user.role === "admin" ||
+        course.teacherId === ctx.session.user.id;
+      if (course.status !== "published" && !isOwner) {
+        throw new TRPCError({ code: "NOT_FOUND" });
+      }
+
       const sessions = await ctx.db
         .select()
         .from(courseSessions)

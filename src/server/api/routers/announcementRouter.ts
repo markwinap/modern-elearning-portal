@@ -2,6 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 
+import { assertEnrolled } from "~/server/api/ownership";
 import {
   assertOwnerOrAdmin,
   createTRPCRouter,
@@ -17,10 +18,11 @@ import {
 } from "~/server/db/schema";
 
 export const announcementRouter = createTRPCRouter({
-  /** List announcements for a course. */
+  /** List announcements for a course (enrolled members or course teacher). */
   listByCourse: protectedProcedure
     .input(z.object({ courseId: z.number().int() }))
     .query(async ({ ctx, input }) => {
+      await assertEnrolled(ctx.db, ctx, input.courseId);
       return ctx.db
         .select()
         .from(announcements)

@@ -2,6 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 
+import { getOwnedCourse } from "~/server/api/ownership";
 import {
   assertOwnerOrAdmin,
   createTRPCRouter,
@@ -167,6 +168,7 @@ export const certificateRouter = createTRPCRouter({
   getTemplate: teacherProcedure
     .input(z.object({ courseId: z.number().int() }))
     .query(async ({ ctx, input }) => {
+      await getOwnedCourse(ctx.db, ctx, input.courseId);
       const [template] = await ctx.db
         .select()
         .from(certificateTemplates)

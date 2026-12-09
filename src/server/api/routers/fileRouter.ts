@@ -2,6 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
+import { assertActivityOwnership } from "~/server/api/ownership";
 import {
   assertOwnerOrAdmin,
   createTRPCRouter,
@@ -72,10 +73,11 @@ export const fileRouter = createTRPCRouter({
       return file;
     }),
 
-  /** Delete a file resource (teacher). */
+  /** Delete a file resource (course teacher/admin). */
   delete: teacherProcedure
     .input(z.object({ activityId: z.number().int() }))
     .mutation(async ({ ctx, input }) => {
+      await assertActivityOwnership(ctx.db, ctx, input.activityId);
       await ctx.db
         .delete(fileResources)
         .where(eq(fileResources.activityId, input.activityId));

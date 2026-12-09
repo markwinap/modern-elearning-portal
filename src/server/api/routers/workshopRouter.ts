@@ -1,7 +1,8 @@
 import { TRPCError } from "@trpc/server";
-import { and, eq, not, notInArray } from "drizzle-orm";
+import { and, count, eq, inArray, not, notInArray } from "drizzle-orm";
 import { z } from "zod";
 
+import { assertEnrolled, getActivityCourse } from "~/server/api/ownership";
 import {
   assertOwnerOrAdmin,
   createTRPCRouter,
@@ -175,7 +176,7 @@ export const workshopRouter = createTRPCRouter({
         .where(eq(workshopRubrics.id, input.id));
     }),
 
-  /** Submit work (student). */
+  /** Submit work (enrolled student). */
   submit: protectedProcedure
     .input(
       z.object({
@@ -185,6 +186,60 @@ export const workshopRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ ctx, input }) => {
+      const [workshop] = await ctx.db
+        .select()
+        .from(workshops)
+        .where(eq(workshops.activityId, input.workshopActivityId))
+        .limit(1);
+      if (!workshop) {
+        throw new TRPCError({
+          code: "NOT_FOUND",
+          message: "Workshop is not configured yet",
+        });
+      }
+
+      const { courseId } = await getActivityCourse(
+        ctx.db,
+        input.workshopActivityId,
+      );
+      await assertEnrolled(ctx.db, ctx, courseId);
+
+      if (workshop.phase !== "submission") {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Submissions are not open for this workshop",
+        });
+      }
+      if (
+        workshop.submissionDeadline &&
+        new Date() > new Date(workshop.submissionDeadline)
+      ) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "The submission deadline has passed",
+        });
+      }
+
+      const [submissionCount] = await ctx.db
+        .select({ count: count() })
+        .from(workshopSubmissions)
+        .where(
+          and(
+            eq(
+              workshopSubmissions.workshopActivityId,
+              input.workshopActivityId,
+            ),
+            eq(workshopSubmissions.userId, ctx.session.user.id),
+          ),
+        );
+      const maxSubmissions = workshop.maxSubmissions ?? 1;
+      if (Number(submissionCount?.count ?? 0) >= maxSubmissions) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "Maximum number of submissions reached",
+        });
+      }
+
       const [submission] = await ctx.db
         .insert(workshopSubmissions)
         .values({
@@ -228,14 +283,33 @@ export const workshopRouter = createTRPCRouter({
         );
     }),
 
-  /** List peer submissions available for assessment (student). */
+  /** List peer submissions available for assessment (enrolled students). */
   listPeerSubmissions: protectedProcedure
     .input(z.object({ workshopActivityId: z.number().int() }))
     .query(async ({ ctx, input }) => {
+      const { courseId } = await getActivityCourse(
+        ctx.db,
+        input.workshopActivityId,
+      );
+      await assertEnrolled(ctx.db, ctx, courseId);
+
+      // Scope "already assessed" to this workshop's submissions.
+      const workshopSubmissionIds = ctx.db
+        .select({ id: workshopSubmissions.id })
+        .from(workshopSubmissions)
+        .where(
+          eq(workshopSubmissions.workshopActivityId, input.workshopActivityId),
+        );
+
       const alreadyAssessed = ctx.db
         .select({ submissionId: workshopAssessments.submissionId })
         .from(workshopAssessments)
-        .where(eq(workshopAssessments.assessorId, ctx.session.user.id));
+        .where(
+          and(
+            eq(workshopAssessments.assessorId, ctx.session.user.id),
+            inArray(workshopAssessments.submissionId, workshopSubmissionIds),
+          ),
+        );
 
       return ctx.db
         .select()
@@ -252,35 +326,128 @@ export const workshopRouter = createTRPCRouter({
         );
     }),
 
-  /** Submit an assessment (peer or teacher). */
+  /** Submit an assessment (peer or course teacher/admin). */
   submitAssessment: protectedProcedure
     .input(
       z.object({
         submissionId: z.number().int(),
-        scores: z.record(z.number()),
+        scores: z.record(z.string(), z.number()),
         feedback: z.string().optional(),
-        totalScore: z.number().optional(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
+      const [submission] = await ctx.db
+        .select()
+        .from(workshopSubmissions)
+        .where(eq(workshopSubmissions.id, input.submissionId))
+        .limit(1);
+      if (!submission) throw new TRPCError({ code: "NOT_FOUND" });
+
+      // No self-assessment.
+      if (submission.userId === ctx.session.user.id) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "You cannot assess your own submission",
+        });
+      }
+
+      const { courseId, teacherId } = await getActivityCourse(
+        ctx.db,
+        submission.workshopActivityId,
+      );
+      const isOwner =
+        ctx.session.user.role === "admin" || teacherId === ctx.session.user.id;
+
+      const [workshop] = await ctx.db
+        .select({ phase: workshops.phase })
+        .from(workshops)
+        .where(eq(workshops.activityId, submission.workshopActivityId))
+        .limit(1);
+
+      if (!isOwner) {
+        await assertEnrolled(ctx.db, ctx, courseId);
+        if (workshop?.phase !== "assessment") {
+          throw new TRPCError({
+            code: "FORBIDDEN",
+            message: "Peer assessment is not open for this workshop",
+          });
+        }
+      }
+
+      // Validate submitted scores against the workshop rubric and compute the
+      // total server-side — never trust a client-supplied totalScore.
+      const rubrics = await ctx.db
+        .select({
+          id: workshopRubrics.id,
+          maxPoints: workshopRubrics.maxPoints,
+        })
+        .from(workshopRubrics)
+        .where(
+          eq(workshopRubrics.workshopActivityId, submission.workshopActivityId),
+        );
+
+      const rubricById = new Map(rubrics.map((r) => [r.id.toString(), r]));
+      const validatedScores: Record<string, number> = {};
+      let totalScore = 0;
+      for (const [key, rawScore] of Object.entries(input.scores)) {
+        const rubric = rubricById.get(key);
+        if (!rubric) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: `Score for unknown rubric criterion: ${key}`,
+          });
+        }
+        if (!Number.isFinite(rawScore)) {
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: `Score for criterion ${key} is not a finite number`,
+          });
+        }
+        const clamped = Math.min(Math.max(0, rawScore), rubric.maxPoints);
+        validatedScores[key] = clamped;
+        totalScore += clamped;
+      }
+
       const [assessment] = await ctx.db
         .insert(workshopAssessments)
         .values({
           submissionId: input.submissionId,
           assessorId: ctx.session.user.id,
-          scores: input.scores,
+          scores: validatedScores,
           feedback: input.feedback,
-          totalScore: input.totalScore,
+          totalScore,
           submittedAt: new Date(),
         })
         .returning();
       return assessment;
     }),
 
-  /** Get assessments for a submission. */
+  /** Get assessments for a submission (submitter, course members, owner). */
   getAssessments: protectedProcedure
     .input(z.object({ submissionId: z.number().int() }))
     .query(async ({ ctx, input }) => {
+      const [submission] = await ctx.db
+        .select({
+          id: workshopSubmissions.id,
+          userId: workshopSubmissions.userId,
+          workshopActivityId: workshopSubmissions.workshopActivityId,
+        })
+        .from(workshopSubmissions)
+        .where(eq(workshopSubmissions.id, input.submissionId))
+        .limit(1);
+      if (!submission) throw new TRPCError({ code: "NOT_FOUND" });
+
+      const { courseId, teacherId } = await getActivityCourse(
+        ctx.db,
+        submission.workshopActivityId,
+      );
+      const isOwner =
+        ctx.session.user.role === "admin" || teacherId === ctx.session.user.id;
+      const isSubmitter = submission.userId === ctx.session.user.id;
+      if (!isOwner && !isSubmitter) {
+        await assertEnrolled(ctx.db, ctx, courseId);
+      }
+
       return ctx.db
         .select()
         .from(workshopAssessments)

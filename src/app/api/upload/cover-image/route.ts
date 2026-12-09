@@ -24,6 +24,7 @@ export async function POST(request: Request): Promise<NextResponse> {
             "image/webp",
             "image/gif",
           ],
+          maximumSizeInBytes: 5 * 1024 * 1024,
           addRandomSuffix: true,
           tokenPayload: JSON.stringify({ userId: session.user.id }),
         };
@@ -40,9 +41,8 @@ export async function POST(request: Request): Promise<NextResponse> {
 
     return NextResponse.json(jsonResponse);
   } catch (error) {
-    return NextResponse.json(
-      { error: (error as Error).message },
-      { status: 400 },
-    );
+    // Log details server-side; never leak internal error messages to clients.
+    console.error("Cover image upload failed", error);
+    return NextResponse.json({ error: "Upload failed" }, { status: 400 });
   }
 }

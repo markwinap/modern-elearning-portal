@@ -12,6 +12,11 @@ export interface SearchFilters {
   instructorId?: string;
   page?: number;
   limit?: number;
+  /**
+   * When provided, discussion/wiki results are restricted to courses the user
+   * is enrolled in (active/completed) or manages. Admins bypass the filter.
+   */
+  scope?: { userId: string; isAdmin: boolean };
 }
 
 export interface SearchResult {
@@ -75,6 +80,22 @@ function buildInstructorFilter(instructorId?: string) {
   return sql`author_id = ${instructorId}`;
 }
 
+/**
+ * Restricts course-scoped content (discussions, wiki) to courses the caller
+ * is enrolled in or manages. Without a scope (e.g. internal callers) or for
+ * admins, everything passes.
+ */
+function buildEnrollmentScopeFilter(scope?: SearchFilters["scope"]) {
+  if (!scope || scope.isAdmin) return sql`true`;
+  return sql`(courses."teacherId" = ${scope.userId} OR EXISTS (
+    SELECT 1
+    FROM "pg-drizzle_enrollment" e
+    WHERE e."courseId" = courses.id
+      AND e."userId" = ${scope.userId}
+      AND e."status" IN ('active', 'completed')
+  ))`;
+}
+
 function buildUrl(row: RawSearchRow): string {
   const slug = row.course_slug ?? "";
   switch (row.type) {
@@ -112,6 +133,7 @@ export async function search(
   const typeFilter = buildTypeFilter(filters.types);
   const categoryFilter = buildCategoryFilter(filters.categoryId);
   const instructorFilter = buildInstructorFilter(filters.instructorId);
+  const enrollmentScope = buildEnrollmentScopeFilter(filters.scope);
 
   const query = sql`
     WITH tsq AS (SELECT ${tsq} AS q),
@@ -168,6 +190,7 @@ export async function search(
       JOIN "pg-drizzle_course" courses ON mt."courseId" = courses.id, tsq
       WHERE mt.search_vector @@ tsq.q
         AND courses.status = 'published'
+        AND ${enrollmentScope}
 
       UNION ALL
 
@@ -187,6 +210,7 @@ export async function search(
       JOIN "pg-drizzle_course" courses ON mt."courseId" = courses.id, tsq
       WHERE m.search_vector @@ tsq.q
         AND courses.status = 'published'
+        AND ${enrollmentScope}
 
       UNION ALL
 
@@ -209,6 +233,7 @@ export async function search(
         AND a.visible = true
         AND cs.visible = true
         AND courses.status = 'published'
+        AND ${enrollmentScope}
     )
     SELECT
       candidates.*,

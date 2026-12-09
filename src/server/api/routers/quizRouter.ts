@@ -33,6 +33,11 @@ import {
   sumRecommendedDurationMins,
 } from "~/lib/insight-utils";
 import {
+  assertActivityOwnership,
+  assertEnrolled,
+  getActivityCourse,
+} from "~/server/api/ownership";
+import {
   assertOwnerOrAdmin,
   createTRPCRouter,
   protectedProcedure,
@@ -90,6 +95,7 @@ export const quizRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ ctx, input }) => {
+      await assertActivityOwnership(ctx.db, ctx, input.activityId);
       const effectiveQuestionsPerAttempt =
         input.questionsPerAttempt && input.questionsPerAttempt > 0
           ? input.questionsPerAttempt
@@ -131,11 +137,24 @@ export const quizRouter = createTRPCRouter({
   listQuestions: protectedProcedure
     .input(z.object({ activityId: z.number().int() }))
     .query(async ({ ctx, input }) => {
-      return ctx.db
+      const questions = await ctx.db
         .select()
         .from(quizQuestions)
         .where(eq(quizQuestions.quizActivityId, input.activityId))
         .orderBy(asc(quizQuestions.order));
+
+      // Only the course owner/admin (or another teacher managing the course)
+      // may see the answer key; students get questions without `correctAnswer`.
+      const { teacherId } = await getActivityCourse(ctx.db, input.activityId);
+      const isOwner =
+        ctx.session.user.role === "admin" || teacherId === ctx.session.user.id;
+      if (isOwner) return questions;
+
+      // Strip the answer key for everyone else (students, other teachers).
+      return questions.map((question) => ({
+        ...question,
+        correctAnswer: null,
+      }));
     }),
 
   /** Create a question (teacher). */
@@ -177,6 +196,7 @@ export const quizRouter = createTRPCRouter({
         }),
     )
     .mutation(async ({ ctx, input }) => {
+      await assertActivityOwnership(ctx.db, ctx, input.quizActivityId);
       const [q] = await ctx.db.insert(quizQuestions).values(input).returning();
       return q;
     }),
@@ -186,14 +206,9 @@ export const quizRouter = createTRPCRouter({
     .use(quizAttemptRateLimitMiddleware)
     .input(z.object({ activityId: z.number().int() }))
     .mutation(async ({ ctx, input }) => {
-      const [activityCourse] = await ctx.db
-        .select({ courseId: courseSections.courseId })
-        .from(activities)
-        .innerJoin(courseSections, eq(activities.sectionId, courseSections.id))
-        .where(eq(activities.id, input.activityId))
-        .limit(1);
-      if (!activityCourse) throw new TRPCError({ code: "NOT_FOUND" });
+      const activityCourse = await getActivityCourse(ctx.db, input.activityId);
       if (ctx.session.user.role === "student") {
+        await assertEnrolled(ctx.db, ctx, activityCourse.courseId);
         const release = await getCourseReleaseState(
           ctx.db,
           ctx.session.user.id,
@@ -211,10 +226,24 @@ export const quizRouter = createTRPCRouter({
           maxAttempts: quizzes.maxAttempts,
           questionsPerAttempt: quizzes.questionsPerAttempt,
           shuffleQuestions: quizzes.shuffleQuestions,
+          availableUntil: quizzes.availableUntil,
         })
         .from(quizzes)
         .where(eq(quizzes.activityId, input.activityId))
         .limit(1);
+
+      // Enforce the availability window for learners: no new attempts after
+      // the deadline. Course owners/admins are exempt (grading/preview).
+      if (
+        quizConfig?.availableUntil &&
+        ctx.session.user.role === "student" &&
+        new Date() > new Date(quizConfig.availableUntil)
+      ) {
+        throw new TRPCError({
+          code: "FORBIDDEN",
+          message: "This quiz is no longer available.",
+        });
+      }
 
       const maxAttempts = quizConfig?.maxAttempts ?? null;
 
@@ -319,6 +348,15 @@ export const quizRouter = createTRPCRouter({
         )
         .limit(1);
       if (!attempt) throw new TRPCError({ code: "NOT_FOUND" });
+
+      // Learners must still hold an active/completed enrollment to submit.
+      if (ctx.session.user.role === "student") {
+        const attemptCourse = await getActivityCourse(
+          ctx.db,
+          attempt.quizActivityId,
+        );
+        await assertEnrolled(ctx.db, ctx, attemptCourse.courseId);
+      }
 
       const [questions, [quizConfig]] = await Promise.all([
         ctx.db

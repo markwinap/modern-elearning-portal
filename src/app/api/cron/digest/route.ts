@@ -3,7 +3,10 @@ import { NextResponse } from "next/server";
 import { desc } from "drizzle-orm";
 
 import { env } from "~/env";
-import { notificationToTemplate, type NotificationType } from "~/lib/notifications";
+import {
+  notificationToTemplate,
+  type NotificationType,
+} from "~/lib/notifications";
 import { db } from "~/server/db";
 import { platformSettings } from "~/server/db/schema";
 import { sendEmail } from "~/server/lib/email";
@@ -19,16 +22,18 @@ function unauthorized(): NextResponse {
 }
 
 export async function GET(): Promise<NextResponse> {
-  if (env.CRON_SECRET) {
-    const authorization = (await headers()).get("authorization");
-    if (authorization !== `Bearer ${env.CRON_SECRET}`) {
-      return unauthorized();
-    }
-  } else if (env.NODE_ENV === "production") {
+  // CRON_SECRET is required in every environment — an unset secret means the
+  // endpoint would be open to the internet.
+  if (!env.CRON_SECRET) {
     return NextResponse.json(
       { error: "CRON_SECRET is not configured" },
       { status: 500 },
     );
+  }
+
+  const authorization = (await headers()).get("authorization");
+  if (authorization !== `Bearer ${env.CRON_SECRET}`) {
+    return unauthorized();
   }
 
   const [settings] = await db
@@ -45,7 +50,9 @@ export async function GET(): Promise<NextResponse> {
   let processed = 0;
 
   for (const user of dueUsers) {
-    const unreadNotifications = await getUnreadNotificationsForUser(user.userId);
+    const unreadNotifications = await getUnreadNotificationsForUser(
+      user.userId,
+    );
     if (unreadNotifications.length === 0) continue;
 
     const items = unreadNotifications.map((notification) => {

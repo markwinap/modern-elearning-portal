@@ -1,13 +1,11 @@
 import type { Session } from "~/server/better-auth/config";
 
-export function createTestSession(
-  user: {
-    id: string;
-    name: string;
-    email: string;
-    role: "student" | "teacher" | "admin";
-  },
-): Session {
+export function createTestSession(user: {
+  id: string;
+  name: string;
+  email: string;
+  role: "student" | "teacher" | "admin";
+}): Session {
   const now = new Date();
   return {
     user: {

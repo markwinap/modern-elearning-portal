@@ -253,12 +253,11 @@ export function WorkshopEditor({ activityId }: Props) {
       acc[r.id.toString()] = Math.min(score, r.maxPoints);
       return acc;
     }, {});
-    const totalScore = Object.values(scores).reduce((a, b) => a + b, 0);
+    // totalScore is computed server-side from the rubric — clients never send it.
     submitAssessment.mutate({
       submissionId: selectedSubmission.id,
       scores,
       feedback: values.feedback,
-      totalScore,
     });
   }
 

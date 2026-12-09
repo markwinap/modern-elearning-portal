@@ -2,6 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 
+import { assertEnrolled } from "~/server/api/ownership";
 import {
   assertOwnerOrAdmin,
   createTRPCRouter,
@@ -20,6 +21,7 @@ export const messageRouter = createTRPCRouter({
   listByCourse: protectedProcedure
     .input(z.object({ courseId: z.number().int() }))
     .query(async ({ ctx, input }) => {
+      await assertEnrolled(ctx.db, ctx, input.courseId);
       return ctx.db
         .select()
         .from(messageThreads)
@@ -59,6 +61,7 @@ export const messageRouter = createTRPCRouter({
       }),
     )
     .mutation(async ({ ctx, input }) => {
+      await assertEnrolled(ctx.db, ctx, input.courseId);
       const [thread] = await ctx.db
         .insert(messageThreads)
         .values({
@@ -80,6 +83,8 @@ export const messageRouter = createTRPCRouter({
         .where(eq(messageThreads.id, input.threadId))
         .limit(1);
       if (!thread) throw new TRPCError({ code: "NOT_FOUND" });
+      if (!thread.courseId) throw new TRPCError({ code: "FORBIDDEN" });
+      await assertEnrolled(ctx.db, ctx, thread.courseId);
       return ctx.db
         .select()
         .from(messages)
@@ -102,6 +107,8 @@ export const messageRouter = createTRPCRouter({
         .where(eq(messageThreads.id, input.threadId))
         .limit(1);
       if (!thread) throw new TRPCError({ code: "NOT_FOUND" });
+      if (!thread.courseId) throw new TRPCError({ code: "FORBIDDEN" });
+      await assertEnrolled(ctx.db, ctx, thread.courseId);
 
       let courseContext:
         | { id: number; slug: string; title: string }

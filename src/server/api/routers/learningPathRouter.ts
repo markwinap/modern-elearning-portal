@@ -27,7 +27,9 @@ const pathInputSchema = z.object({
   status: z.enum(["draft", "published", "archived"]).default("draft"),
   targetRole: z.string().max(128).optional(),
   courseIds: z.array(z.number().int()).default([]),
-  skillTargets: z.record(z.number().int().min(0).max(100)).default({}),
+  skillTargets: z
+    .record(z.string(), z.number().int().min(0).max(100))
+    .default({}),
 });
 
 export const learningPathRouter = createTRPCRouter({

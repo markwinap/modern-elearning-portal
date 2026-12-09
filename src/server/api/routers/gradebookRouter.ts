@@ -185,6 +185,26 @@ export const gradebookRouter = createTRPCRouter({
 
       assertOwnerOrAdmin(ctx, activity.teacherId);
 
+      // The graded user must actually be enrolled in the course — prevents a
+      // teacher from writing grade rows for arbitrary user IDs.
+      const [enrollment] = await ctx.db
+        .select({ id: enrollments.id })
+        .from(enrollments)
+        .where(
+          and(
+            eq(enrollments.courseId, activity.courseId),
+            eq(enrollments.userId, input.userId),
+            inArray(enrollments.status, ["active", "completed"]),
+          ),
+        )
+        .limit(1);
+      if (!enrollment) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "This user is not enrolled in the course",
+        });
+      }
+
       if (!activity.sectionGradable || !activity.activityGradable) {
         throw new TRPCError({
           code: "FORBIDDEN",
