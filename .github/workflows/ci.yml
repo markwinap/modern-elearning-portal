@@ -68,7 +68,10 @@ jobs:
       BETTER_AUTH_SECRET: ci-better-auth-secret
       BETTER_AUTH_GITHUB_CLIENT_ID: ci-client-id
       BETTER_AUTH_GITHUB_CLIENT_SECRET: ci-client-secret
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/modern-elearning-portal
+      # The postgres service only creates the test database; point both URLs
+      # at it so db:push (drizzle.config.ts reads DATABASE_URL) and the app
+      # (db/index.ts prefers TEST_DATABASE_URL outside production) agree.
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/modern-elearning-portal-test
       TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/modern-elearning-portal-test
       NEXT_PUBLIC_APP_URL: http://localhost:3000
       BLOB_READ_WRITE_TOKEN: ci-blob-token
@@ -126,7 +129,10 @@ jobs:
       BETTER_AUTH_SECRET: ci-better-auth-secret
       BETTER_AUTH_GITHUB_CLIENT_ID: ci-client-id
       BETTER_AUTH_GITHUB_CLIENT_SECRET: ci-client-secret
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/modern-elearning-portal
+      # The postgres service only creates the test database; point both URLs
+      # at it so db:push (drizzle.config.ts reads DATABASE_URL) and the app
+      # (db/index.ts prefers TEST_DATABASE_URL outside production) agree.
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/modern-elearning-portal-test
       TEST_DATABASE_URL: postgresql://postgres:postgres@localhost:5432/modern-elearning-portal-test
       NEXT_PUBLIC_APP_URL: http://localhost:3000
       BLOB_READ_WRITE_TOKEN: ci-blob-token
@@ -136,6 +142,8 @@ jobs:
       E2E_TEACHER_PASSWORD: password123
       E2E_STUDENT_EMAIL: student@example.com
       E2E_STUDENT_PASSWORD: password123
+      E2E_ADMIN_EMAIL: admin@example.com
+      E2E_ADMIN_PASSWORD: password123
     services:
       postgres:
         image: postgres:16
@@ -172,6 +180,9 @@ jobs:
 
       - name: Push schema to test database
         run: pnpm db:push --force
+
+      - name: Seed E2E fixtures
+        run: pnpm seed:e2e
 
       - name: Run Playwright tests
         run: pnpm test:e2e

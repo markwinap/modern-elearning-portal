@@ -179,6 +179,10 @@ export const session = pgTable("session", {
   updatedAt: timestamp("updated_at").notNull(),
   ipAddress: text("ip_address"),
   userAgent: text("user_agent"),
+  // better-auth admin plugin (>=1.6): id of the admin impersonating this
+  // session's user, if any. Added to the DB manually on 2026-12-09 during
+  // the better-auth 1.7 upgrade; db:push now manages this table too.
+  impersonatedBy: text("impersonated_by"),
   userId: text("user_id")
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
