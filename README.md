@@ -13,7 +13,7 @@ A full-stack, type-safe learning management system for students, teachers, and a
 | Framework       | Next.js 15 (App Router, React 19, Turbopack)     |
 | API             | tRPC v11                                         |
 | Database        | Drizzle ORM + PostgreSQL                         |
-| Auth            | better-auth v1.3 (email/password + GitHub OAuth) |
+| Auth            | better-auth v1.7 (email/password + GitHub OAuth) |
 | UI              | Ant Design 6                                     |
 | Language        | TypeScript (strict)                              |
 | Package Manager | pnpm 10                                          |
@@ -22,7 +22,7 @@ A full-stack, type-safe learning management system for students, teachers, and a
 
 ### Authentication & Roles
 
-- better-auth v1.3 authentication with email/password and GitHub OAuth
+- better-auth v1.7 authentication with email/password and GitHub OAuth
 - Role-based access for students, teachers, and administrators
 - Protected dashboard and admin route groups with server-side session guards
 
@@ -99,10 +99,10 @@ pnpm db:push            # development only; use pnpm db:migrate in production
 ```
 
 > **Note:** the Drizzle client (`src/server/db/index.ts`) prefers `TEST_DATABASE_URL`
-> over `DATABASE_URL` when it is set, in every environment. If you set both (as
-> `.env.example` does), apply migrations to **both** databases:
-> `pnpm db:migrate` for `DATABASE_URL`, then
-> `DATABASE_URL=<test-url> pnpm db:migrate` for the test database.
+> over `DATABASE_URL` when set, outside production. If you set both (as `.env.example` does),
+> apply schema changes to **both** databases: `pnpm db:push` for `DATABASE_URL`, then
+> `DATABASE_URL=<test-url> pnpm db:push` for the test database. (No migrations are committed yet;
+> see `docs/TECH_DEBT.md` §2.)
 
 # 4. Start the dev server
 pnpm dev                # http://localhost:3000
@@ -273,6 +273,19 @@ src/
 ## Contributing
 
 See [`.github/CONTRIBUTING.md`](.github/CONTRIBUTING.md). Project conventions are also summarized in [`AGENTS.md`](AGENTS.md).
+
+## Documentation
+
+| Doc | Contents |
+| --- | --- |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Deep analysis: stack, request lifecycle, authz model, data layer, testing architecture |
+| [`docs/TECH_DEBT.md`](docs/TECH_DEBT.md) | Known issues and suggested remedies |
+| [`docs/MISSING_FEATURES.md`](docs/MISSING_FEATURES.md) | Capability gaps vs. a production LMS |
+| [`docs/SUGGESTIONS.md`](docs/SUGGESTIONS.md) | Prioritized roadmap for future work |
+| [`docs/USER_FLOWS.md`](docs/USER_FLOWS.md) | Primary user journeys with routes/routers |
+| [`docs/PENDING_ITEMS.md`](docs/PENDING_ITEMS.md) | Session state, verified baseline, open items (read first) |
+| [`ROLE_PERMISSION_MATRIX.md`](ROLE_PERMISSION_MATRIX.md) | Role-based permission matrix |
+| [`AGENTS.md`](AGENTS.md) | Coding-agent conventions |
 
 ## Acknowledgments
 

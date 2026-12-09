@@ -7,7 +7,7 @@ This is a **full-stack TypeScript** application built with:
 - **Next.js 15** (App Router, React 19, Turbopack)
 - **tRPC v11** — end-to-end type-safe API (server components + client hooks)
 - **Drizzle ORM** — type-safe SQL, schema-first, PostgreSQL
-- **better-auth v1.3** — email/password + GitHub OAuth authentication
+- **better-auth v1.7** — email/password + GitHub OAuth authentication
 - **Ant Design 6** — enterprise UI component library
 - **TypeScript** (strict mode, no `any`)
 
@@ -18,7 +18,7 @@ This is a **full-stack TypeScript** application built with:
 3. **Ant Design requires `"use client"`.** All antd components must be inside Client Components. Never render antd in a Server Component directly.
 4. **tRPC v11 in Server Components** — call procedures directly via `await api.router.procedure()`. Use `useQuery`/`useMutation` hooks only in Client Components.
 5. **No REST routes** — all data fetching goes through tRPC procedures, not Next.js route handlers (except for better-auth `/api/auth/[...all]` and file uploads).
-6. **Drizzle over raw SQL** — always use the Drizzle query builder. Run migrations with `pnpm db:push` (dev) or `pnpm db:migrate` (prod). This project uses **pnpm** — never `npm`/`npx`.
+6. **Drizzle over raw SQL** — always use the Drizzle query builder. Provision schema with `pnpm db:push` (no migrations are committed yet — see `docs/TECH_DEBT.md` §2; `pnpm db:migrate` is a no-op until a baseline exists). This project uses **pnpm** — never `npm`/`npx`.
 7. **Zod everywhere** — validate all inputs at tRPC procedure boundaries with Zod schemas. Share schemas between client and server.
 
 ## Project Folder Structure
@@ -120,8 +120,8 @@ pnpm test:e2e e2e/accessibility      # run a subset directory
 
 - **Database**: runs locally in Docker (`postgres:16`, container
   `modern-elearning-portal-postgres`, port 5432). The Drizzle client prefers
-  `TEST_DATABASE_URL` over `DATABASE_URL` when set — migrate both databases
-  (`pnpm db:migrate`, and once with `DATABASE_URL` overridden to the test URL).
+  `TEST_DATABASE_URL` over `DATABASE_URL` when set — push the schema to both databases
+  (`pnpm db:push`, and once with `DATABASE_URL` overridden to the test URL).
 - `E2E_TEACHER_EMAIL`/`E2E_TEACHER_PASSWORD`, `E2E_STUDENT_EMAIL`/`E2E_STUDENT_PASSWORD`,
   `E2E_ADMIN_EMAIL`/`E2E_ADMIN_PASSWORD` must be set in `.env` (see `.env.example`).
   These are read directly by Playwright/seed scripts — they are **not** validated by `src/env.js`.

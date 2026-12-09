@@ -1,0 +1,179 @@
+# Tech Debt Register
+
+> Items discovered/verified 2026-12-09. Ordered roughly by impact. Each item states the problem,
+> why it matters, and the suggested remedy. Cross-references: [ARCHITECTURE.md](ARCHITECTURE.md),
+> [PENDING_ITEMS.md](PENDING_ITEMS.md).
+
+## 1. `db:push` churns truncated FK names on every run ⚠️ (new, 2026-12-09)
+
+**Problem.** Auto-generated FK constraint names use the pattern
+`<table>_<column>_<reftable>_<refcolumn>_fk`. With the `pg-drizzle_` table prefix many of these
+exceed Postgres's 63-char identifier limit, so Postgres truncates them at creation. On the next
+`db:push`, drizzle-kit compares the *generated* name against the *truncated* name in the DB, sees
+a mismatch, and emits `DROP CONSTRAINT` + re-`ADD CONSTRAINT` for ~30 FKs **every single run**
+(also emits harmless `ALTER COLUMN id SET CACHE 1`). It never converges to "No changes detected".
+
+**Why it matters.** Every dev push drops and recreates FK constraints (brief loss of enforcement,
+noise in output, slower pushes). The historic `tablesFilter: ["pg-drizzle_*"]` *masked* this by
+aborting push earlier — and in doing so broke provisioning of fresh databases entirely (see §2).
+
+**Remedy options** (pick one):
+- Give FKs explicit short names via `foreignKey({ columns, foreignColumns, name })` in the table
+  callbacks (invasive: ~30 FKs across `schema.ts`).
+- Shorten the table prefix (breaking for existing DBs — would require a rename migration).
+- Accept the churn for dev and rely on CI's fresh-DB pushes (current de-facto state); at minimum
+  document it so nobody "fixes" it by hand.
+
+**Do not** re-add `tablesFilter` — it makes push fail on any database where the auth tables exist
+(drizzle-kit catches the error and exits 0, so it fails *silently*).
+
+## 2. Migration history exists but lags the schema (divergence)
+
+**Problem.** `drizzle/` contains 18 committed migrations (`0000`–`0017`, latest 2026-09-29) and
+the dev database has applied all of them (`drizzle.__drizzle_migrations` journal). But the
+project's actual workflow is `pnpm db:push`, and the two have diverged:
+
+- `schema.ts` is **ahead**: `session.impersonated_by` (added manually 2026-12-09 for
+  better-auth 1.7) is in no migration. Provisioning a fresh DB with `db:migrate` alone reproduces
+  the `SCHEMA_MISMATCH` crash.
+- The migrations are **stale in the other direction too**: `0000` created the legacy scaffold
+  table `pg-drizzle_post`, which no longer exists in `schema.ts` (it was dropped outside the
+  migration flow — dev DB confirmed without it).
+- Table counts happen to match (61 in the `0017` snapshot = 61 declarations in `schema.ts`), so
+  the drift is column/table-level, not structural.
+
+**Why it matters.** Production deploys have no trustworthy schema history; `db:migrate` on a
+fresh database produces a broken schema, and `db:push` (no history) can't express ordered,
+reviewable changes.
+
+**Remedy.** Re-baseline: run `pnpm db:generate` against the current `schema.ts`, **review the
+generated SQL carefully** (expect: add `session.impersonated_by`, drop `pg-drizzle_post`, and
+possibly FK-name churn — verify nothing destructive beyond those), commit it, then use
+`db:migrate` for production and add a CI drift-check job (`db:generate` → fail if it produces a
+diff). Until then, treat `db:push` as the source of truth and `db:migrate` as unsafe.
+
+## 3. Legacy one-off scripts with destructive SQL
+
+**Problem.** `scripts/apply-a9-search-indexes.mjs`, `apply-a10-gamification.mjs`,
+`apply-a11-certificates.mjs`, `apply-a14-drip-question-bank.mjs`, `apply-a15-skills-paths.mjs`
+are one-time schema patches from the project's early phases. `apply-a10` starts with
+`DROP TABLE IF EXISTS … CASCADE` for seven gamification tables. Their schema changes are now part
+of `schema.ts`/`db:push`.
+
+**Why it matters.** Running one by accident destroys data; they duplicate schema knowledge that
+now lives in `schema.ts`.
+
+**Remedy.** Delete all five `apply-a*.mjs` scripts (they are dead weight). Keep
+`seed-e2e.ts`, `generate-pwa-icons.mjs`, `upload-knowledge.sh`.
+
+## 4. `next lint` is deprecated
+
+**Problem.** The `lint` script runs `next lint`, which prints a deprecation warning in Next
+15.5.x and will be removed in Next 16.
+
+**Remedy.** Migrate to the ESLint CLI per Next's codemod
+(`npx @next/codemod@canary next-lint-to-eslint-cli .`), or hand-write an `eslint.config.js`/
+flat-config invocation. Update CI and `lint:fix` accordingly.
+
+## 5. Coverage thresholds are decorative; integration coverage is thin
+
+**Problem.** `vitest.config.ts` sets all coverage thresholds to **1%** — CI can never fail on
+coverage. Only 6 of 29 tRPC routers have integration tests (`authz`, `courseRouter`,
+`dashboardSearch`, `gamification`, `quizRouter`, `skills` — plus cross-cutting security/ownership
+suites). 23 routers (announcement, certificate, file, gradebook, lesson, message,
+notification, page, progress, questionBank, section, settings, textMedia, url, user, wiki,
+workshop, activity, audit, category, enrollment, courseSession…) have no DB-backed tests.
+
+**Remedy.** Add integration tests router-by-router using `tests/factories.ts` +
+`createCallerFactory`; raise thresholds incrementally (e.g. 1% → 10% → …) so CI starts gating.
+Prioritize routers touched by the 2026-12-09 security work (quiz, workshop, wiki, message,
+file, gradebook, certificate) beyond the existing `authz.test.ts` coverage.
+
+## 6. In-memory rate limiter
+
+**Problem.** `SlidingWindowRateLimiter` stores windows in a process-local `Map`. Multi-instance
+deployments (or serverless cold starts) get per-instance limits, and the store resets on restart.
+
+**Remedy.** Back it with Redis/Upstash when deploying multi-instance; the interface
+(`check(key, max, window)`) is already isolated for that swap.
+
+## 7. Cron has no internal scheduler
+
+**Problem.** `/api/cron/digest` requires `CRON_SECRET` (fails closed everywhere) but nothing
+calls it on a schedule. Digest emails only go out if an external scheduler (e.g. Vercel Cron)
+hits the route.
+
+**Remedy.** Add a `vercel.json` cron entry (or document the external scheduler requirement in the
+deploy runbook). Keep `CRON_SECRET` in env; the route already validates it.
+
+## 8. antd deprecation warnings
+
+**Problem.** Dev-server logs show `[antd: Space] direction is deprecated. Please use orientation
+instead` (seen on `/search`). Cosmetic now; will break on a future antd major.
+
+**Remedy.** Grep for `<Space direction=` and replace with `orientation=`; re-run the a11y e2e
+specs after.
+
+## 9. pnpm 10 ignores build scripts by default
+
+**Problem.** `pnpm install` warns "Ignored build scripts: esbuild". Vitest/Vite currently work
+(esbuild's postinstall only fetches platform binaries via optional deps here), but a future
+dependency may genuinely need its postinstall.
+
+**Remedy.** If a build breaks, add the package to `pnpm.onlyBuiltDependencies` in `package.json`
+(or run `pnpm approve-builds`). Track it rather than pre-emptively approving everything.
+
+## 10. Schema file size
+
+**Problem.** `src/server/db/schema.ts` is ~1,900 lines / 64 declarations. It works, but it is the
+single most-edited file and a merge-conflict magnet.
+
+**Remedy (optional).** Split into `schema/auth.ts`, `schema/catalog.ts`, `schema/content.ts`, …
+re-exported from `schema.ts`. Only do this with a green test suite; Drizzle relations span files
+and imports must be careful.
+
+## 11. Dev-server fragility during installs
+
+**Problem.** `pnpm install` replacing `node_modules` under a running Turbopack dev server causes
+`TurbopackInternalError: Next.js package not found` (observed 2026-12-09 during the upgrade).
+Also, `pkill -f "next dev"` matches the invoking shell and kills the session (exit 143).
+
+**Remedy.** Stop the dev server before installs; let Playwright's `webServer` auto-start it
+(`reuseExistingServer: !CI`). Never `pkill -f "next dev"` — kill by PID from `lsof -i :3000`.
+
+## 12. better-auth upgrades can add schema fields
+
+**Problem.** better-auth 1.7 added `session.impersonatedBy`; the Drizzle adapter validates the
+schema at runtime and the app crashed with `SCHEMA_MISMATCH` until the column was added to both
+`schema.ts` and the DB (done 2026-12-09).
+
+**Remedy.** After any better-auth upgrade: check its changelog/schema, update `schema.ts`, run
+`pnpm db:push`, and re-run e2e (auth setup exercises the adapter). The same applies to any
+dependency that ships Drizzle schemas.
+
+## 13. DRM_PLAN.md is aspirational
+
+**Problem.** `DRM_PLAN.md` describes server-side video rendering + DRM (Remotion/HLS/Widevine).
+Nothing is implemented; quiz content is served as JSON to the client (answers are masked
+server-side, but the questions themselves are visible in DevTools).
+
+**Remedy.** Treat as a future feature proposal, not current architecture. See
+[MISSING_FEATURES.md](MISSING_FEATURES.md).
+
+## 14. Shared dev DB accumulates e2e artifacts
+
+**Problem.** E2E runs against the shared dev database; the course-create spec creates a course
+per run (id 76 observed), and learning-path specs can leave orphan rows. The DB is never reset
+between runs.
+
+**Remedy.** Acceptable for a test repo, but be aware fixture IDs (`e2e/e2e-fixtures.json`) always
+point at the *seeded* course (id 1). If you reset the dev DB, re-run `pnpm seed:e2e`. Consider a
+`pnpm db:reset:e2e` helper that truncates e2e-created rows.
+
+## 15. No CI security gate
+
+**Problem.** CI does not run `pnpm audit` or Dependabot; the vulnerability debt that was cleared
+on 2026-12-09 (105 → 0) can silently regress with any dependency addition.
+
+**Remedy.** Add an `audit` CI job (`pnpm audit --audit-level=moderate`) and/or
+`.github/dependabot.yml` for the pnpm ecosystem.

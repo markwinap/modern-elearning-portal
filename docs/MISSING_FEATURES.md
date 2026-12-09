@@ -1,0 +1,69 @@
+# Missing Features / Capability Gaps
+
+> Verified against the codebase 2026-12-09. These are features a production LMS would typically
+> need that this portal does **not** have. Grouped by theme; effort estimates are rough
+> (S/M/L/XL). See [SUGGESTIONS.md](SUGGESTIONS.md) for the recommended order of attack.
+
+## 1. Teaching & assessment
+
+| Gap | Notes | Effort |
+| --- | --- | --- |
+| **General assignments** (submit files/text with deadline, late policy, resubmission) | Workshops cover peer-assessed work only; there is no simple "hand in a document" activity. | M |
+| **Bulk student import** (CSV roster, cohort enrollment) | Enrollment is one-by-one (self-enroll, access key, manual). Question bank has CSV import; students do not. | M |
+| **Gradebook export** (CSV/Excel of grades, insights) | Gradebook is view-only in-app. | S |
+| **Assignment/quiz plagiarism checks & proctoring** | Workshops accept free text; no similarity tooling, no browser lockdown for quizzes. | L |
+| **Course duplication / templates** | No "copy course" or template library — authors rebuild structure manually. | M |
+| **Announcement scheduling & expiry** | Announcements publish immediately; no `scheduledAt`/`expiresAt`. | S |
+| **Question versioning** | Quiz questions are edited in place; no revision history (wikis have it, questions don't). | M |
+| **Rubric export / printing** | Workshop rubrics exist only in-app. | S |
+
+## 2. Learning experience
+
+| Gap | Notes | Effort |
+| --- | --- | --- |
+| **Calendar / deadline view** | Students see "upcoming deadlines" on the dashboard but no calendar, no ICS export. | M |
+| **Offline write-back** | PWA offline mode is read-only (IndexedDB caches visited content); progress made offline is not synced. | L |
+| **Course reviews / ratings / Q&A per course** | Discussions are enrollment-gated; no public Q&A or ratings on the catalog page. | M |
+| **Live sessions / webinars** | `course_sessions` model recurring times but there is no video/room integration. | XL |
+| **Content versioning for pages & lessons** | Only wikis keep revisions; page/lesson edits are destructive. | M |
+| **Accessibility statement & manual WCAG audit** | axe-core e2e + eslint-plugin-jsx-a11y exist; no published statement, no screen-reader pass. | S |
+| **i18n / multi-language** | All strings are English-hardcoded; no locale framework. | XL |
+
+## 3. Account & compliance
+
+| Gap | Notes | Effort |
+| --- | --- | --- |
+| **2FA / MFA** | better-auth ships a two-factor plugin; it is not enabled in `config.ts`. | M |
+| **Session management UI** | No device list / session revocation for users. | M |
+| **Account deletion & data export (GDPR/CCPA)** | No self-service delete or export; no data-retention policy. Banning exists (admin), deletion does not. | M |
+| **Admin impersonation UI** | better-auth 1.7's admin plugin now stores `session.impersonatedBy` (schema column added 2026-12-09) but no UI or route uses it — the capability is half-wired. | S–M |
+| **Email preferences center** | Notifications exist; per-channel/per-topic preferences do not. | M |
+
+## 4. Platform & operations
+
+| Gap | Notes | Effort |
+| --- | --- | --- |
+| **Committed migrations / prod deploy path** | See [TECH_DEBT.md](TECH_DEBT.md) §2 — `db:push` only. | M |
+| **Observability** | No Sentry/OpenTelemetry/structured logging; only tRPC timing middleware. | M |
+| **Scheduled jobs** | Digest cron route exists but no scheduler calls it (see TECH_DEBT §7). | S |
+| **Backups / restore tooling** | No dump/restore scripts, no PITR guidance. | S |
+| **CI security gate** | No `pnpm audit` job, no Dependabot (see TECH_DEBT §15). | S |
+| **API docs** | tRPC gives types, but there is no generated reference for the 29 routers. | M |
+| **Feature flags / A-B testing** | None. | M |
+| **Multi-instance rate limiting** | In-memory limiter (see TECH_DEBT §6). | M |
+
+## 5. Content standards
+
+| Gap | Notes | Effort |
+| --- | --- | --- |
+| **SCORM / xAPI / LTI import-export** | Content is proprietary JSON; no interchange with other LMSs. | XL |
+| **Video hosting / transcoding** | "File" and "Text & Media" activities accept uploads (5 MB cap on cover images; Vercel Blob elsewhere) but there is no video pipeline. The aspirational DRM plan (`DRM_PLAN.md`) assumes one. | XL |
+| **Embedded media allow-listing** | URL activities embed arbitrary URLs; no domain allow-list or link-unfurling sandbox. | S |
+
+## 6. Business
+
+| Gap | Notes | Effort |
+| --- | --- | --- |
+| **Payments / paid courses** | No billing, invoices, or entitlements. | XL |
+| **Institution accounts / tenants** | Single-tenant only; no orgs, SSO (SAML/OIDC beyond GitHub), or domain policies. | XL |
+| **Instructor marketplace / public profiles** | Teacher profiles are minimal. | M |
