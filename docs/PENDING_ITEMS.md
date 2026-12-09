@@ -37,7 +37,7 @@ As of 2026-12-09 (post-upgrade, post-format):
 | `pnpm test` | **120/120** (17 files) |
 | `pnpm build` | pass (next 15.5.29) |
 | `pnpm test:e2e` | **35/35** (~1.5 min) — re-verified post-prettier and post-FK-recreation; **also passed on GitHub Actions** (first CI e2e run) |
-| CI (GitHub Actions) | lint ✅ typecheck ✅ build ✅ e2e ✅; unit/integration ❌ on Node 20 (undici 8 needs ≥22.19) → CI bumped to Node 24 |
+| CI (GitHub Actions) | **all 5 jobs green** on `daaddcd` (run 48342832587). History: first run failed unit/integration on Node 20 (jsdom 31 → undici 8 needs ≥22.19); fixed by bumping CI to Node 24 + `engines` field |
 
 ## 3. Done this session (do not redo)
 
@@ -71,7 +71,7 @@ As of 2026-12-09 (post-upgrade, post-format):
       Playwright works end to end); lint/typecheck/build passed; the unit/integration job
       **failed** because CI ran Node 20 while jsdom 31 → undici 8 requires Node ≥22.19.0
       (forks workers crashed with `TypeError: ... reading 'bind'`). Fixed by bumping CI to
-      Node 24 + `engines` field in `package.json`; awaiting the re-run.
+      Node 24 + `engines` field in `package.json`; **re-run passed — all 5 jobs green**.
 - [ ] **Rotate the GitHub PAT** used for the push (it was shared in chat history).
 - [ ] **Decide the FK-name churn policy** (TECH_DEBT §1) — explicit short names vs accept-and-
       document. Do NOT re-add `tablesFilter`.
