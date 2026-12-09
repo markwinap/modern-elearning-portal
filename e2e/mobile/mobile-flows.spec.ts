@@ -29,12 +29,15 @@ test.describe("mobile learner flows", () => {
     await page.goto("/dashboard");
     await page.locator("h1").first().waitFor({ state: "visible" });
 
-    await page.evaluate(() => window.dispatchEvent(new Event("offline")));
+    // Use the browser context's real offline mode instead of dispatching a
+    // synthetic event — a synthetic dispatch can race with React hydration
+    // and be lost before the listener is attached.
+    await page.context().setOffline(true);
 
     await expect(page.getByTestId("offline-indicator")).toContainText(
       "You are offline",
     );
 
-    await page.evaluate(() => window.dispatchEvent(new Event("online")));
+    await page.context().setOffline(false);
   });
 });

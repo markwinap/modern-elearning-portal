@@ -26,7 +26,10 @@ export default defineConfig({
     },
     {
       name: "chromium",
-      testIgnore: /(?:student|mobile)\//,
+      // The chromium (teacher) project runs everything except the
+      // role-specific directories — admin specs belong to chromium-admin,
+      // student flows to chromium-student/mobile-student.
+      testIgnore: /(?:student|mobile|admin)\//,
       use: { ...devices["Desktop Chrome"], storageState: teacherAuthFile },
       dependencies: ["setup"],
     },

@@ -7,7 +7,15 @@ test.describe("admin learning paths crud", () => {
     const title = `E2E Learning Path ${Date.now()}`;
     const updatedTitle = `${title} (updated)`;
 
+    // The page heading is server-rendered, but button click handlers only
+    // exist after React hydration. Wait for the client-side list query to
+    // fire — it runs in a post-hydration effect — so the first click below
+    // can't be lost to a pre-hydration page.
+    const listAll = page.waitForResponse((r) =>
+      r.url().includes("learningPath.listAll"),
+    );
     await page.goto("/admin/learning-paths");
+    await listAll;
     await expect(
       page.getByRole("heading", { name: "Learning Paths" }),
     ).toBeVisible();
@@ -19,36 +27,43 @@ test.describe("admin learning paths crud", () => {
     ).toBeVisible();
     await page.getByLabel("Title").fill(title);
     await page.getByLabel("Status").click();
-    await page.locator(".ant-select-item-option", { hasText: "Published" }).click();
+    await page
+      .locator(".ant-select-item-option", { hasText: "Published" })
+      .click();
     await page.getByRole("button", { name: "OK" }).click();
 
     await expect(page.getByText("Learning path created")).toBeVisible();
-    await expect(page.getByRole("cell", { name: title })).toBeVisible();
-    await expect(
-      page.getByRole("cell", { name: "published" }),
-    ).toBeVisible();
+    // Scope assertions to the created row — other learning paths in the
+    // database may share the same status text.
+    const row = page.getByRole("row").filter({ hasText: title });
+    await expect(row).toBeVisible();
+    await expect(row.getByRole("cell", { name: "published" })).toBeVisible();
 
     // Update
-    const row = page.getByRole("row").filter({ hasText: title });
     await row.getByRole("button", { name: "Edit" }).click();
     await expect(
       page.getByRole("dialog", { name: new RegExp(`Edit "${title}"`) }),
     ).toBeVisible();
+    // The edit form is populated from an async detail query; wait for it so
+    // the fill below can't be clobbered by the populate effect.
+    await expect(page.getByLabel("Title")).toHaveValue(title);
     await page.getByLabel("Title").fill(updatedTitle);
     await page.getByLabel("Status").click();
     await page.locator(".ant-select-item-option", { hasText: "Draft" }).click();
     await page.getByRole("button", { name: "OK" }).click();
 
     await expect(page.getByText("Learning path updated")).toBeVisible();
-    await expect(page.getByRole("cell", { name: updatedTitle })).toBeVisible();
-    await expect(page.getByRole("cell", { name: "draft" })).toBeVisible();
+    const updatedRow = page.getByRole("row").filter({ hasText: updatedTitle });
+    await expect(updatedRow).toBeVisible();
+    await expect(updatedRow.getByRole("cell", { name: "draft" })).toBeVisible();
 
     // Delete
-    const updatedRow = page.getByRole("row").filter({ hasText: updatedTitle });
     await updatedRow.getByRole("button", { name: "Delete" }).click();
     await page.getByRole("button", { name: "Delete" }).last().click();
 
     await expect(page.getByText("Learning path deleted")).toBeVisible();
-    await expect(page.getByRole("cell", { name: updatedTitle })).not.toBeVisible();
+    await expect(
+      page.getByRole("cell", { name: updatedTitle }),
+    ).not.toBeVisible();
   });
 });

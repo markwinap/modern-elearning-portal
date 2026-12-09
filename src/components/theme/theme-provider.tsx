@@ -61,6 +61,13 @@ export function ThemeProvider({ children, fontFamily }: ThemeProviderProps) {
             colorLink: "#4F46E5",
             borderRadius: 8,
             fontFamily,
+            // antd's default error red (#ff4d4f) only reaches 3.26:1 contrast
+            // on white — below WCAG 2 AA 4.5:1 for button text and form
+            // errors. Use the palette's red-7 in light mode; the default
+            // already passes against dark backgrounds.
+            ...(isDark
+              ? {}
+              : { colorError: "#CF1322", colorErrorText: "#CF1322" }),
           },
           algorithm: isDark ? theme.darkAlgorithm : theme.defaultAlgorithm,
           hashed: false,
