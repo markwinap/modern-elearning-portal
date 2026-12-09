@@ -30,10 +30,26 @@ export function ListSkeleton({
         <Table
           dataSource={Array.from({ length: rowCount }, (_, i) => ({ key: i }))}
           columns={[
-            { render: () => <Skeleton.Input active size="small" style={{ width: 220 }} /> },
-            { render: () => <Skeleton.Input active size="small" style={{ width: 80 }} /> },
-            { render: () => <Skeleton.Input active size="small" style={{ width: 100 }} /> },
-            { render: () => <Skeleton.Button active size="small" style={{ width: 60 }} /> },
+            {
+              render: () => (
+                <Skeleton.Input active size="small" style={{ width: 220 }} />
+              ),
+            },
+            {
+              render: () => (
+                <Skeleton.Input active size="small" style={{ width: 80 }} />
+              ),
+            },
+            {
+              render: () => (
+                <Skeleton.Input active size="small" style={{ width: 100 }} />
+              ),
+            },
+            {
+              render: () => (
+                <Skeleton.Button active size="small" style={{ width: 60 }} />
+              ),
+            },
           ]}
           pagination={false}
         />

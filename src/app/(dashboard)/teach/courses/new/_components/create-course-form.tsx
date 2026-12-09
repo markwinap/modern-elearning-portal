@@ -36,13 +36,15 @@ export function CreateCourseForm({ categories }: Props) {
   const { message } = App.useApp();
   const router = useRouter();
 
-  const createCourse = useMutation(trpc.course.create.mutationOptions({
-    onSuccess: (course) => {
-      void message.success("Course created!");
-      router.push(`/teach/courses/${course!.id}/edit`);
-    },
-    onError: (err) => void message.error(err.message),
-  }));
+  const createCourse = useMutation(
+    trpc.course.create.mutationOptions({
+      onSuccess: (course) => {
+        void message.success("Course created!");
+        router.push(`/teach/courses/${course!.id}/edit`);
+      },
+      onError: (err) => void message.error(err.message),
+    }),
+  );
 
   return (
     <>

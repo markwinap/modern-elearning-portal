@@ -1,9 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import {
-  escapeXml,
-  renderCertificateSvg,
-} from "~/lib/certificate-render";
+import { escapeXml, renderCertificateSvg } from "~/lib/certificate-render";
 import {
   buildBadgeAssertionJson,
   generateSerial,

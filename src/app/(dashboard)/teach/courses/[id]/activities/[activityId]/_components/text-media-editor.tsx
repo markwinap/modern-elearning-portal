@@ -8,7 +8,6 @@ import { Button, Card, Space, Typography, message } from "antd";
 import { SaveOutlined } from "@ant-design/icons";
 import "@mdxeditor/editor/style.css";
 
-
 // Dynamically import to avoid SSR issues — MDXEditor uses browser-only APIs
 const MDXEditor = dynamic(
   () =>
@@ -85,13 +84,17 @@ export function TextMediaEditor({ activityId, initialContent }: Props) {
   const [messageApi, contextHolder] = message.useMessage();
   const queryClient = useQueryClient();
 
-  const upsert = useMutation(trpc.textMedia.upsert.mutationOptions({
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: trpc.textMedia.getByActivity.queryKey({ activityId }) });
-      messageApi.success("Content saved!");
-    },
-    onError: (err) => messageApi.error(err.message),
-  }));
+  const upsert = useMutation(
+    trpc.textMedia.upsert.mutationOptions({
+      onSuccess: () => {
+        void queryClient.invalidateQueries({
+          queryKey: trpc.textMedia.getByActivity.queryKey({ activityId }),
+        });
+        messageApi.success("Content saved!");
+      },
+      onError: (err) => messageApi.error(err.message),
+    }),
+  );
 
   return (
     <>

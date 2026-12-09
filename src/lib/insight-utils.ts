@@ -24,14 +24,20 @@ export function calculateMedian(values: number[]): number {
   return sorted[mid]!;
 }
 
-export function calculatePercentile(values: number[], percentile: number): number {
+export function calculatePercentile(
+  values: number[],
+  percentile: number,
+): number {
   if (values.length === 0) return 0;
   const sorted = [...values].sort((a, b) => a - b);
   const index = Math.ceil((percentile / 100) * sorted.length) - 1;
   return sorted[Math.max(0, index)]!;
 }
 
-export function calculateDifficultyIndex(attempts: number, correctCount: number): number {
+export function calculateDifficultyIndex(
+  attempts: number,
+  correctCount: number,
+): number {
   if (attempts === 0) return 0;
   return correctCount / attempts;
 }
@@ -52,7 +58,8 @@ export function calculateDiscriminationIndex(
   const top = sorted.slice(-groupSize);
 
   const topCorrect = top.filter((a) => a.isCorrect).length / top.length;
-  const bottomCorrect = bottom.filter((a) => a.isCorrect).length / bottom.length;
+  const bottomCorrect =
+    bottom.filter((a) => a.isCorrect).length / bottom.length;
   return topCorrect - bottomCorrect;
 }
 

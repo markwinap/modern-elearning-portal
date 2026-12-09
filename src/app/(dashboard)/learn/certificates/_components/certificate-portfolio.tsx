@@ -1,15 +1,7 @@
 "use client";
 
 import { useMutation, useQueryClient } from "@tanstack/react-query";
-import {
-  App,
-  Button,
-  Card,
-  Space,
-  Table,
-  Tag,
-  Typography,
-} from "antd";
+import { App, Button, Card, Space, Table, Tag, Typography } from "antd";
 import Link from "next/link";
 
 import { BadgeRenderer } from "~/components/certificates/badge-renderer";
@@ -98,19 +90,24 @@ export function CertificatePortfolio({ certificates, badges }: Props) {
               render: (_, row) => (
                 <Space>
                   <Link href={`/certificate/${row.serial}`}>Verify</Link>
-                  <Button size="small" onClick={() => void downloadSvg(row.serial)}>
+                  <Button
+                    size="small"
+                    onClick={() => void downloadSvg(row.serial)}
+                  >
                     Download SVG
                   </Button>
-                  {row.expiresAt && row.expiresAt < new Date() && !row.revokedAt && (
-                    <Button
-                      size="small"
-                      type="primary"
-                      loading={renew.isPending}
-                      onClick={() => renew.mutate({ serial: row.serial })}
-                    >
-                      Renew
-                    </Button>
-                  )}
+                  {row.expiresAt &&
+                    row.expiresAt < new Date() &&
+                    !row.revokedAt && (
+                      <Button
+                        size="small"
+                        type="primary"
+                        loading={renew.isPending}
+                        onClick={() => renew.mutate({ serial: row.serial })}
+                      >
+                        Renew
+                      </Button>
+                    )}
                 </Space>
               ),
             },

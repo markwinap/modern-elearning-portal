@@ -65,26 +65,24 @@ export const sectionRouter = createTRPCRouter({
           .delete(sectionReleaseRules)
           .where(eq(sectionReleaseRules.sectionId, input.sectionId));
         if (input.rules.length)
-          await tx
-            .insert(sectionReleaseRules)
-            .values(
-              input.rules.map((rule) => ({
-                sectionId: input.sectionId,
-                type: rule.type,
-                releaseAt: rule.type === "date" ? rule.releaseAt : null,
-                offsetDays:
-                  rule.type === "enrollment_offset" ? rule.offsetDays : null,
-                prerequisiteActivityId:
-                  rule.type === "activity_completion" ||
-                  rule.type === "prerequisite_score"
-                    ? rule.prerequisiteActivityId
-                    : null,
-                minimumScore:
-                  rule.type === "prerequisite_score" ? rule.minimumScore : null,
-                manuallyReleased:
-                  rule.type === "manual" ? rule.manuallyReleased : false,
-              })),
-            );
+          await tx.insert(sectionReleaseRules).values(
+            input.rules.map((rule) => ({
+              sectionId: input.sectionId,
+              type: rule.type,
+              releaseAt: rule.type === "date" ? rule.releaseAt : null,
+              offsetDays:
+                rule.type === "enrollment_offset" ? rule.offsetDays : null,
+              prerequisiteActivityId:
+                rule.type === "activity_completion" ||
+                rule.type === "prerequisite_score"
+                  ? rule.prerequisiteActivityId
+                  : null,
+              minimumScore:
+                rule.type === "prerequisite_score" ? rule.minimumScore : null,
+              manuallyReleased:
+                rule.type === "manual" ? rule.manuallyReleased : false,
+            })),
+          );
       });
     }),
 

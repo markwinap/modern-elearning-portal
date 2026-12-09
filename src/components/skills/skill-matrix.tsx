@@ -1,12 +1,6 @@
 "use client";
 
-import {
-  Card,
-  Progress,
-  Space,
-  Tag,
-  Typography,
-} from "antd";
+import { Card, Progress, Space, Tag, Typography } from "antd";
 
 interface Skill {
   skillId: number;
@@ -46,7 +40,10 @@ export function SkillMatrix({ skills, categories }: Props) {
               <Card key={s.skillId} size="small" style={{ width: 260 }}>
                 <Typography.Text strong>{s.skillName}</Typography.Text>
                 {s.description && (
-                  <Typography.Paragraph type="secondary" style={{ fontSize: 12, marginBottom: 8 }}>
+                  <Typography.Paragraph
+                    type="secondary"
+                    style={{ fontSize: 12, marginBottom: 8 }}
+                  >
                     {s.description}
                   </Typography.Paragraph>
                 )}
@@ -62,7 +59,9 @@ export function SkillMatrix({ skills, categories }: Props) {
         </Card>
       ))}
       {skills.length === 0 && (
-        <Typography.Text type="secondary">No skills defined yet.</Typography.Text>
+        <Typography.Text type="secondary">
+          No skills defined yet.
+        </Typography.Text>
       )}
     </Space>
   );

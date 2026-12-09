@@ -21,7 +21,6 @@ import {
   NotificationOutlined,
 } from "@ant-design/icons";
 
-
 interface Announcement {
   id: number;
   title: string;
@@ -47,26 +46,35 @@ export function AnnouncementsPanel({ courseId, initialAnnouncements }: Props) {
   const queryClient = useQueryClient();
   const { token } = theme.useToken();
 
-  const { data: announcements = initialAnnouncements, isLoading } =
-    useQuery(trpc.announcement.listByCourse.queryOptions({ courseId }));
+  const { data: announcements = initialAnnouncements, isLoading } = useQuery(
+    trpc.announcement.listByCourse.queryOptions({ courseId }),
+  );
 
-  const create = useMutation(trpc.announcement.create.mutationOptions({
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: trpc.announcement.listByCourse.queryKey({ courseId }) });
-      form.resetFields();
-      setShowForm(false);
-      messageApi.success("Announcement posted!");
-    },
-    onError: (err) => messageApi.error(err.message),
-  }));
+  const create = useMutation(
+    trpc.announcement.create.mutationOptions({
+      onSuccess: () => {
+        void queryClient.invalidateQueries({
+          queryKey: trpc.announcement.listByCourse.queryKey({ courseId }),
+        });
+        form.resetFields();
+        setShowForm(false);
+        messageApi.success("Announcement posted!");
+      },
+      onError: (err) => messageApi.error(err.message),
+    }),
+  );
 
-  const remove = useMutation(trpc.announcement.delete.mutationOptions({
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: trpc.announcement.listByCourse.queryKey({ courseId }) });
-      messageApi.success("Deleted.");
-    },
-    onError: (err) => messageApi.error(err.message),
-  }));
+  const remove = useMutation(
+    trpc.announcement.delete.mutationOptions({
+      onSuccess: () => {
+        void queryClient.invalidateQueries({
+          queryKey: trpc.announcement.listByCourse.queryKey({ courseId }),
+        });
+        messageApi.success("Deleted.");
+      },
+      onError: (err) => messageApi.error(err.message),
+    }),
+  );
 
   return (
     <>

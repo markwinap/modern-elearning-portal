@@ -11,7 +11,14 @@ export default async function CertificateVerificationPage({ params }: Props) {
   const result = await api.certificate.verify({ serial: id });
 
   return (
-    <main style={{ maxWidth: 640, margin: "80px auto", padding: 24, fontFamily: "Arial, sans-serif" }}>
+    <main
+      style={{
+        maxWidth: 640,
+        margin: "80px auto",
+        padding: 24,
+        fontFamily: "Arial, sans-serif",
+      }}
+    >
       <h1>Certificate verification</h1>
       {!result.valid && (
         <p role="alert">
@@ -19,8 +26,7 @@ export default async function CertificateVerificationPage({ params }: Props) {
             "No certificate was found with this serial number."}
           {result.reason === "revoked" &&
             "This certificate has been revoked by the issuer."}
-          {result.reason === "expired" &&
-            "This certificate has expired."}
+          {result.reason === "expired" && "This certificate has expired."}
         </p>
       )}
       {result.valid && result.certificate && (

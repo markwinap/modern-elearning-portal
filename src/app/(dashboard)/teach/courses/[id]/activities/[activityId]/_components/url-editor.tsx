@@ -14,7 +14,6 @@ import {
 } from "antd";
 import { SaveOutlined } from "@ant-design/icons";
 
-
 const OPEN_MODE_OPTIONS = [
   { value: "new_tab", label: "Open in new tab" },
   { value: "same_tab", label: "Open in same tab" },
@@ -46,13 +45,17 @@ export function UrlEditor({ activityId, initialData }: Props) {
   const [messageApi, contextHolder] = message.useMessage();
   const queryClient = useQueryClient();
 
-  const upsert = useMutation(trpc.url.upsert.mutationOptions({
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: trpc.url.getByActivity.queryKey({ activityId }) });
-      messageApi.success("URL resource saved!");
-    },
-    onError: (err) => messageApi.error(err.message),
-  }));
+  const upsert = useMutation(
+    trpc.url.upsert.mutationOptions({
+      onSuccess: () => {
+        void queryClient.invalidateQueries({
+          queryKey: trpc.url.getByActivity.queryKey({ activityId }),
+        });
+        messageApi.success("URL resource saved!");
+      },
+      onError: (err) => messageApi.error(err.message),
+    }),
+  );
 
   return (
     <>

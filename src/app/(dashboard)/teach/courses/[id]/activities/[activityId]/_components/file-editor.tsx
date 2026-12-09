@@ -15,7 +15,6 @@ import {
 } from "antd";
 import { SaveOutlined } from "@ant-design/icons";
 
-
 interface FileData {
   storageKey: string;
   originalName: string;
@@ -43,13 +42,17 @@ export function FileEditor({ activityId, initialData }: Props) {
   const [messageApi, contextHolder] = message.useMessage();
   const queryClient = useQueryClient();
 
-  const upsert = useMutation(trpc.file.upsert.mutationOptions({
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: trpc.file.getByActivity.queryKey({ activityId }) });
-      messageApi.success("File resource saved!");
-    },
-    onError: (err) => messageApi.error(err.message),
-  }));
+  const upsert = useMutation(
+    trpc.file.upsert.mutationOptions({
+      onSuccess: () => {
+        void queryClient.invalidateQueries({
+          queryKey: trpc.file.getByActivity.queryKey({ activityId }),
+        });
+        messageApi.success("File resource saved!");
+      },
+      onError: (err) => messageApi.error(err.message),
+    }),
+  );
 
   return (
     <>

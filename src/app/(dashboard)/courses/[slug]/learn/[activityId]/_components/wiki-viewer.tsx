@@ -25,11 +25,7 @@ export function WikiViewer({ activityId }: Props) {
       {pages.length === 0 ? (
         <Empty description="No wiki pages yet." />
       ) : (
-        <Space
-          direction="vertical"
-          style={{ width: "100%" }}
-          size="large"
-        >
+        <Space direction="vertical" style={{ width: "100%" }} size="large">
           <List
             dataSource={pages}
             renderItem={(page) => (

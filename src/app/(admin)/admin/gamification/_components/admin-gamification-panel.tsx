@@ -183,12 +183,12 @@ export function AdminGamificationPanel({ initialConfig }: Props) {
                   },
                 ]}
               >
-                <Input.TextArea
-                  rows={3}
-                  placeholder="0, 100, 250, 500"
-                />
+                <Input.TextArea rows={3} placeholder="0, 100, 250, 500" />
               </Form.Item>
-              <Typography.Text type="secondary" style={{ color: token.colorTextSecondary }}>
+              <Typography.Text
+                type="secondary"
+                style={{ color: token.colorTextSecondary }}
+              >
                 Enter cumulative point thresholds for each level. The first
                 value should usually be 0.
               </Typography.Text>
@@ -205,9 +205,7 @@ export function AdminGamificationPanel({ initialConfig }: Props) {
             Save Changes
           </Button>
           <Button
-            onClick={() =>
-              refreshLeaderboard.mutate({ scope: "global" })
-            }
+            onClick={() => refreshLeaderboard.mutate({ scope: "global" })}
             loading={refreshLeaderboard.isPending}
           >
             Refresh Global Leaderboard

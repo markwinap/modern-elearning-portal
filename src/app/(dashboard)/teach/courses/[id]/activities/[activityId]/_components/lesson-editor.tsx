@@ -165,11 +165,7 @@ export function LessonEditor({ activityId, initialGraph }: Props) {
           </Button>
         }
       >
-        <Space
-          direction="vertical"
-          style={{ width: "100%" }}
-          size="large"
-        >
+        <Space direction="vertical" style={{ width: "100%" }} size="large">
           <Form.Item label="Start node">
             <Select
               value={graph.startNodeId}
@@ -196,10 +192,7 @@ export function LessonEditor({ activityId, initialGraph }: Props) {
                 </Button>
               }
             >
-              <Space
-                direction="vertical"
-                style={{ width: "100%" }}
-              >
+              <Space direction="vertical" style={{ width: "100%" }}>
                 <Input
                   placeholder="Node title"
                   value={node.title}

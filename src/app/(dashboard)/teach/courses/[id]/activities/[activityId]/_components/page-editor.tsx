@@ -6,7 +6,6 @@ import { useState } from "react";
 import { Button, Card, Input, Space, Typography, message } from "antd";
 import { SaveOutlined } from "@ant-design/icons";
 
-
 interface Props {
   activityId: number;
   initialContent: string;
@@ -18,13 +17,17 @@ export function PageEditor({ activityId, initialContent }: Props) {
   const [messageApi, contextHolder] = message.useMessage();
   const queryClient = useQueryClient();
 
-  const upsert = useMutation(trpc.page.upsert.mutationOptions({
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: trpc.page.getByActivity.queryKey({ activityId }) });
-      messageApi.success("Page content saved!");
-    },
-    onError: (err) => messageApi.error(err.message),
-  }));
+  const upsert = useMutation(
+    trpc.page.upsert.mutationOptions({
+      onSuccess: () => {
+        void queryClient.invalidateQueries({
+          queryKey: trpc.page.getByActivity.queryKey({ activityId }),
+        });
+        messageApi.success("Page content saved!");
+      },
+      onError: (err) => messageApi.error(err.message),
+    }),
+  );
 
   return (
     <>

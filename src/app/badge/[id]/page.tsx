@@ -11,7 +11,14 @@ export default async function BadgeVerificationPage({ params }: Props) {
   const result = await api.certificate.verifyBadge({ uid: id });
 
   return (
-    <main style={{ maxWidth: 640, margin: "80px auto", padding: 24, fontFamily: "Arial, sans-serif" }}>
+    <main
+      style={{
+        maxWidth: 640,
+        margin: "80px auto",
+        padding: 24,
+        fontFamily: "Arial, sans-serif",
+      }}
+    >
       <h1>Digital badge verification</h1>
       {!result.valid && (
         <p role="alert">

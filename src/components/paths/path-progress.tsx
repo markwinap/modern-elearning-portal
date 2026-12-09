@@ -12,7 +12,9 @@ interface Props {
 
 export function PathProgress({ pathId }: Props) {
   const trpc = useTRPC();
-  const { data } = useQuery(trpc.learningPath.myProgress.queryOptions({ pathId }));
+  const { data } = useQuery(
+    trpc.learningPath.myProgress.queryOptions({ pathId }),
+  );
   const total = data?.totalPct ?? 0;
 
   return (
@@ -24,7 +26,7 @@ export function PathProgress({ pathId }: Props) {
         renderItem={(step) => (
           <List.Item>
             <Typography.Text>
-              {step.order + 1}. {" "}
+              {step.order + 1}.{" "}
               {step.isLocked ? (
                 <span>{step.title}</span>
               ) : (

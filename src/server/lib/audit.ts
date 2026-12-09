@@ -28,9 +28,7 @@ export async function logAuditEvent(
     action: options.action,
     resourceType: options.resourceType ?? null,
     resourceId:
-      options.resourceId !== undefined
-        ? String(options.resourceId)
-        : null,
+      options.resourceId !== undefined ? String(options.resourceId) : null,
     metadata: options.metadata ?? {},
     ipAddress: ip,
     userAgent: userAgent ?? null,

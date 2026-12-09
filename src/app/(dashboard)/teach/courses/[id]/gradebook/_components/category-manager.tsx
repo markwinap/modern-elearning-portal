@@ -17,7 +17,6 @@ import {
 } from "antd";
 import { DeleteOutlined, PlusOutlined } from "@ant-design/icons";
 
-
 interface Props {
   courseId: number;
 }
@@ -35,8 +34,9 @@ export function CategoryManager({ courseId }: Props) {
   const [form] = Form.useForm<CategoryFormValues>();
   const queryClient = useQueryClient();
 
-  const { data: categories = [], isLoading } =
-    useQuery(trpc.gradebook.listCategories.queryOptions({ courseId }));
+  const { data: categories = [], isLoading } = useQuery(
+    trpc.gradebook.listCategories.queryOptions({ courseId }),
+  );
 
   const totalWeight = useMemo(
     () => (categories ?? []).reduce((sum, c) => sum + c.weight, 0),
@@ -44,24 +44,36 @@ export function CategoryManager({ courseId }: Props) {
   );
   const remainingWeight = Math.max(0, 100 - totalWeight);
 
-  const createCategory = useMutation(trpc.gradebook.createCategory.mutationOptions({
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: trpc.gradebook.listCategories.queryKey({ courseId }) });
-      void queryClient.invalidateQueries({ queryKey: trpc.gradebook.getCourseGradeSummary.queryKey({ courseId }) });
-      form.resetFields();
-      messageApi.success("Category added");
-    },
-    onError: (err) => messageApi.error(err.message),
-  }));
+  const createCategory = useMutation(
+    trpc.gradebook.createCategory.mutationOptions({
+      onSuccess: () => {
+        void queryClient.invalidateQueries({
+          queryKey: trpc.gradebook.listCategories.queryKey({ courseId }),
+        });
+        void queryClient.invalidateQueries({
+          queryKey: trpc.gradebook.getCourseGradeSummary.queryKey({ courseId }),
+        });
+        form.resetFields();
+        messageApi.success("Category added");
+      },
+      onError: (err) => messageApi.error(err.message),
+    }),
+  );
 
-  const deleteCategory = useMutation(trpc.gradebook.deleteCategory.mutationOptions({
-    onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: trpc.gradebook.listCategories.queryKey({ courseId }) });
-      void queryClient.invalidateQueries({ queryKey: trpc.gradebook.getCourseGradeSummary.queryKey({ courseId }) });
-      messageApi.success("Category deleted");
-    },
-    onError: (err) => messageApi.error(err.message),
-  }));
+  const deleteCategory = useMutation(
+    trpc.gradebook.deleteCategory.mutationOptions({
+      onSuccess: () => {
+        void queryClient.invalidateQueries({
+          queryKey: trpc.gradebook.listCategories.queryKey({ courseId }),
+        });
+        void queryClient.invalidateQueries({
+          queryKey: trpc.gradebook.getCourseGradeSummary.queryKey({ courseId }),
+        });
+        messageApi.success("Category deleted");
+      },
+      onError: (err) => messageApi.error(err.message),
+    }),
+  );
 
   return (
     <>
