@@ -36,7 +36,8 @@ As of 2026-12-09 (post-upgrade, post-format):
 | `pnpm format:check` | pass after repo-wide prettier |
 | `pnpm test` | **120/120** (17 files) |
 | `pnpm build` | pass (next 15.5.29) |
-| `pnpm test:e2e` | **35/35** (~1.5 min) — re-verified post-prettier and post-FK-recreation |
+| `pnpm test:e2e` | **35/35** (~1.5 min) — re-verified post-prettier and post-FK-recreation; **also passed on GitHub Actions** (first CI e2e run) |
+| CI (GitHub Actions) | lint ✅ typecheck ✅ build ✅ e2e ✅; unit/integration ❌ on Node 20 (undici 8 needs ≥22.19) → CI bumped to Node 24 |
 
 ## 3. Done this session (do not redo)
 
@@ -65,9 +66,13 @@ As of 2026-12-09 (post-upgrade, post-format):
 
 - [x] **Re-run full verification after the prettier pass** (done 2026-12-09): typecheck ✅, lint ✅,
       format:check ✅, 120/120 unit+integration ✅, 35/35 e2e ✅.
-- [ ] **Commit** the work (suggested split in [SUGGESTIONS.md](SUGGESTIONS.md) §1) and **push to
-      watch CI** — the GitHub Actions e2e job has never run; first run validates fresh-DB
-      provisioning.
+- [x] **Commit + push** (done 2026-12-09, 6 commits `38c2049..0208f40`).
+- [x] **First GitHub Actions run** — e2e job **passed** (fresh-DB provisioning → seed →
+      Playwright works end to end); lint/typecheck/build passed; the unit/integration job
+      **failed** because CI ran Node 20 while jsdom 31 → undici 8 requires Node ≥22.19.0
+      (forks workers crashed with `TypeError: ... reading 'bind'`). Fixed by bumping CI to
+      Node 24 + `engines` field in `package.json`; awaiting the re-run.
+- [ ] **Rotate the GitHub PAT** used for the push (it was shared in chat history).
 - [ ] **Decide the FK-name churn policy** (TECH_DEBT §1) — explicit short names vs accept-and-
       document. Do NOT re-add `tablesFilter`.
 - [ ] **Baseline Drizzle migrations** (TECH_DEBT §2) before any prod deploy.
