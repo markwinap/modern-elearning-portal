@@ -81,14 +81,14 @@ export const quizOptionsSchema: z.ZodType<QuizQuestionOptions> = z.union([
 export const quizCorrectAnswerSchema: z.ZodType<QuizCorrectAnswer> = z.union([
   z.string(),
   stringArraySchema,
-  z.record(z.string()),
+  z.record(z.string(), z.string()),
   z.undefined(),
 ]);
 
 export const quizStudentAnswerSchema: z.ZodType<QuizStudentAnswer> = z.union([
   z.string(),
   stringArraySchema,
-  z.record(z.string()),
+  z.record(z.string(), z.string()),
   z.boolean(),
   z.undefined(),
 ]);

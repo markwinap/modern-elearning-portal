@@ -74,7 +74,7 @@ export type WorkshopRubricForm = z.infer<typeof workshopRubricFormSchema>;
 
 export const workshopAssessmentFormSchema = z.object({
   submissionId: z.number().int(),
-  scores: z.record(z.number().min(0)),
+  scores: z.record(z.string(), z.number().min(0)),
   feedback: z.string().optional(),
 });
 
