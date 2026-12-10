@@ -123,8 +123,17 @@ As of 2026-12-09 (post-upgrade, post-format):
       (password-confirmed modals, copyable `otpauth://` URI — no QR dep); inline login
       challenge (TOTP + backup codes); `e2e/two-factor.spec.ts` (2 tests, disposable account
       per run, admin `remove-user` cleanup); `seed:e2e` resets 2FA on shared E2E users.
-- [ ] **Push the 2026-12-10 commits** (23 local commits ahead of origin, `3f43e54`–`48ec6d8` +
-      the 2FA commit — needs a GitHub PAT; no credential helper / `gh` / token available).
+- [x] **Observability: Sentry** (SUGGESTIONS #13 / MISSING_FEATURES §4) — **done
+      2026-12-10**: `@sentry/nextjs` 11.25, env-driven no-op without `SENTRY_DSN`.
+      `src/instrumentation.ts` (server + `onRequestError`), `src/instrumentation-client.ts`
+      (browser + `onRouterTransitionStart`), `withSentryConfig` in `next.config.js` (source-map
+      upload skipped until `SENTRY_AUTH_TOKEN`), tRPC `errorTrackingMiddleware` (unexpected
+      errors only; `src/server/lib/sentry.ts`), `global-error.tsx`, CSP `connect-src` += DSN
+      origins. Gates: typecheck/lint/format/test green, `pnpm build` green (webpack plugin
+      verified).
+- [ ] **Push the 2026-12-10 commits** (24 local commits ahead of origin, `3f43e54`–`48ec6d8` +
+      the 2FA + Sentry commits — needs a GitHub PAT; no credential helper / `gh` / token
+      available).
 - [ ] Rotate the Open WebUI token noted in `.env.example` (historical leak, flagged there).
 
 ## 5. Environment & gotchas (read before debugging)

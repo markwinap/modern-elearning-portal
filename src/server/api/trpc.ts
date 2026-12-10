@@ -14,6 +14,7 @@ import { z, ZodError } from "zod";
 import { RATE_LIMIT_CONFIG } from "~/lib/rate-limit-config";
 import { auth } from "~/server/better-auth";
 import { db } from "~/server/db";
+import { captureUnexpectedError } from "~/server/lib/sentry";
 import {
   checkRateLimit,
   getClientIp,
@@ -88,6 +89,27 @@ export const createCallerFactory = t.createCallerFactory;
 export const createTRPCRouter = t.router;
 
 /**
+ * Reports unexpected errors to Sentry (SUGGESTIONS #13). Expected tRPC
+ * outcomes — validation, authz, rate limits — are filtered inside the
+ * helper, so this stays silent for normal client errors. Applied first
+ * (outermost) in every procedure chain so it sees every failure.
+ */
+const errorTrackingMiddleware = t.middleware(
+  async ({ next, path, type, ctx }) => {
+    try {
+      return await next();
+    } catch (error) {
+      captureUnexpectedError(error, {
+        procedure: path,
+        type,
+        userId: ctx.session?.user?.id,
+      });
+      throw error;
+    }
+  },
+);
+
+/**
  * Middleware for timing procedure execution and adding an artificial delay in development.
  *
  * You can remove this if you don't like it, but it can help catch unwanted waterfalls by simulating
@@ -149,6 +171,7 @@ export const adminMutationRateLimitMiddleware =
  * are logged in.
  */
 export const publicProcedure = t.procedure
+  .use(errorTrackingMiddleware)
   .use(timingMiddleware)
   .use(publicRateLimitMiddleware);
 
@@ -214,6 +237,7 @@ const requireAdmin = t.middleware(({ ctx, next }) => {
  * @see https://trpc.io/docs/procedures
  */
 export const protectedProcedure = t.procedure
+  .use(errorTrackingMiddleware)
   .use(timingMiddleware)
   .use(authMiddleware)
   .use(protectedRateLimitMiddleware);
@@ -222,6 +246,7 @@ export const protectedProcedure = t.procedure
  * Teacher procedure — accessible to users with role "teacher" or "admin".
  */
 export const teacherProcedure = t.procedure
+  .use(errorTrackingMiddleware)
   .use(timingMiddleware)
   .use(requireTeacher)
   .use(protectedRateLimitMiddleware);
@@ -230,6 +255,7 @@ export const teacherProcedure = t.procedure
  * Admin procedure — accessible only to users with role "admin".
  */
 export const adminProcedure = t.procedure
+  .use(errorTrackingMiddleware)
   .use(timingMiddleware)
   .use(requireAdmin)
   .use(adminMutationRateLimitMiddleware);

@@ -27,6 +27,9 @@ export const env = createEnv({
     EMAIL_FROM_NAME: z.string().optional().default("Modern E-Learning Portal"),
     // Secret used to authorize cron requests (e.g. /api/cron/digest)
     CRON_SECRET: z.string().optional(),
+    // Sentry error tracking (SUGGESTIONS #13). Optional — when unset the SDK
+    // is a no-op and no events are sent.
+    SENTRY_DSN: z.string().url().optional(),
   },
 
   /**
@@ -36,6 +39,8 @@ export const env = createEnv({
    */
   client: {
     NEXT_PUBLIC_APP_URL: z.string().url(),
+    // Browser-side Sentry DSN (bundled into the client). Optional.
+    NEXT_PUBLIC_SENTRY_DSN: z.string().url().optional(),
   },
 
   /**
@@ -56,6 +61,8 @@ export const env = createEnv({
     EMAIL_FROM_ADDRESS: process.env.EMAIL_FROM_ADDRESS,
     EMAIL_FROM_NAME: process.env.EMAIL_FROM_NAME,
     CRON_SECRET: process.env.CRON_SECRET,
+    SENTRY_DSN: process.env.SENTRY_DSN,
+    NEXT_PUBLIC_SENTRY_DSN: process.env.NEXT_PUBLIC_SENTRY_DSN,
   },
   /**
    * Run `build` or `dev` with `SKIP_ENV_VALIDATION` to skip env validation. This is especially

@@ -1,3 +1,5 @@
+import { withSentryConfig } from "@sentry/nextjs/config";
+
 /**
  * Run `build` or `dev` with `SKIP_ENV_VALIDATION` to skip env validation. This is especially useful
  * for Docker builds. Skip validation while linting so ESLint can run without a populated `.env`.
@@ -7,6 +9,24 @@ const isLintCommand = process.argv.includes("lint");
 if (!isLintCommand) {
   await import("./src/env.js");
 }
+
+/**
+ * Sentry event-ingest origins (browser SDK POSTs events to the DSN host).
+ * Empty when no DSN is configured, so the CSP stays unchanged by default.
+ */
+const sentryOrigins = [
+  ...new Set(
+    [process.env.SENTRY_DSN, process.env.NEXT_PUBLIC_SENTRY_DSN]
+      .map((dsn) => {
+        try {
+          return dsn ? new URL(dsn).origin : null;
+        } catch {
+          return null;
+        }
+      })
+      .filter((origin) => origin !== null),
+  ),
+];
 
 /** @type {import("next").NextConfig} */
 const config = {
@@ -45,7 +65,9 @@ const config = {
           "style-src 'self' 'unsafe-inline'",
           "img-src 'self' data: blob: https://avatars.githubusercontent.com https://*.public.blob.vercel-storage.com",
           "font-src 'self'",
-          "connect-src 'self'",
+          sentryOrigins.length > 0
+            ? `connect-src 'self' ${sentryOrigins.join(" ")}`
+            : "connect-src 'self'",
           "frame-ancestors 'none'",
           "base-uri 'self'",
           "form-action 'self'",
@@ -67,4 +89,17 @@ const config = {
   },
 };
 
-export default config;
+/**
+ * Sentry build-time integration (SUGGESTIONS #13): automatic instrumentation
+ * of server routes and client bundles + source-map upload.
+ *
+ * Without SENTRY_AUTH_TOKEN the plugin warns and skips the upload, so local
+ * builds and CI stay green until a Sentry project is configured. Org/project
+ * only matter for the source-map upload step.
+ */
+export default withSentryConfig(config, {
+  org: process.env.SENTRY_ORG,
+  project: process.env.SENTRY_PROJECT,
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  telemetry: false,
+});

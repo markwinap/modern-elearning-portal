@@ -43,8 +43,8 @@
 
 | Gap | Notes | Effort |
 | --- | --- | --- |
-| **Committed migrations / prod deploy path** | See [TECH_DEBT.md](TECH_DEBT.md) §2 — `db:push` only. | M |
-| **Observability** | No Sentry/OpenTelemetry/structured logging; only tRPC timing middleware. | M |
+| ~~**Committed migrations / prod deploy path**~~ | ✅ Added 2026-12-10: migration chain `0000`–`0019` committed and re-baselined; CI drift-check validates it against a fresh DB (`pnpm db:migrate` is the deploy path). See [TECH_DEBT.md](TECH_DEBT.md) §2. | M |
+| ~~**Observability**~~ | ✅ Added 2026-12-10: Sentry (`@sentry/nextjs`) — server/client instrumentation, tRPC unexpected-error reporting, global error boundary. Env-driven, no-op when `SENTRY_DSN` unset. | M |
 | **Scheduled jobs** | Digest cron route exists but no scheduler calls it (see TECH_DEBT §7). | S |
 | **Backups / restore tooling** | No dump/restore scripts, no PITR guidance. | S |
 | **CI security gate** | No `pnpm audit` job, no Dependabot (see TECH_DEBT §15). | S |

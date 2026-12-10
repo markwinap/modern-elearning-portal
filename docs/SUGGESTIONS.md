@@ -63,8 +63,16 @@
     dedicated disposable account per run (computed TOTP via `node:crypto`, no new deps) and
     cleans up via the admin plugin's `remove-user`; `seed:e2e` defensively resets 2FA on the
     shared E2E users so `auth.setup.ts` can never break.
-13. **Observability**: Sentry (or OpenTelemetry) + structured server logging; keep the tRPC
-    timing middleware but emit metrics.
+13. ✅ **Observability: Sentry** — **done 2026-12-10**: `@sentry/nextjs` wired end-to-end,
+    env-driven and a no-op when unset. `src/instrumentation.ts` (server init +
+    `onRequestError` for nested-RSC errors), `src/instrumentation-client.ts` (browser init +
+    `onRouterTransitionStart`), `withSentryConfig` in `next.config.js` (build-time
+    instrumentation; source-map upload skipped until `SENTRY_AUTH_TOKEN` is set), a tRPC
+    `errorTrackingMiddleware` that reports unexpected errors only (validation/authz/rate-limit
+    codes filtered — `src/server/lib/sentry.ts`), `global-error.tsx` for root-layout crashes,
+    and CSP `connect-src` extended with the DSN origins. `SENTRY_DSN` /
+    `NEXT_PUBLIC_SENTRY_DSN` in `src/env.js` + `.env.example`. The tRPC timing middleware is
+    kept; metrics emission remains a follow-up if needed.
 14. ✅ **Schedule the digest cron** — **done 2026-12-10**: `vercel.json` cron entry
     (`/api/cron/digest`, daily 13:00 UTC); Vercel injects the `Bearer $CRON_SECRET` header the
     route validates. TECH_DEBT §7 resolved.
