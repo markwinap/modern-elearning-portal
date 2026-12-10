@@ -63,7 +63,7 @@ export default function ForgotPasswordPage() {
             <Alert
               type="success"
               showIcon
-              message="Check your email"
+              title="Check your email"
               description="If an account exists with that address, you will receive a password reset link."
             />
           ) : (
@@ -73,7 +73,7 @@ export default function ForgotPasswordPage() {
               onFinish={handleSubmit}
               requiredMark={false}
             >
-              {error && <Alert type="error" showIcon message={error} />}
+              {error && <Alert type="error" showIcon title={error} />}
 
               <Form.Item
                 name="email"

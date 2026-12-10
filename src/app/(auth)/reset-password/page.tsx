@@ -67,14 +67,14 @@ function ResetPasswordContent() {
           <Alert
             type="error"
             showIcon
-            message="Invalid reset link"
+            title="Invalid reset link"
             description="The password reset link is missing or expired. Please request a new one."
           />
         ) : success ? (
           <Alert
             type="success"
             showIcon
-            message="Password updated"
+            title="Password updated"
             description={
               <>
                 Your password has been reset. You can now{" "}
@@ -89,7 +89,7 @@ function ResetPasswordContent() {
             onFinish={handleSubmit}
             requiredMark={false}
           >
-            {error && <Alert type="error" showIcon message={error} />}
+            {error && <Alert type="error" showIcon title={error} />}
 
             <Form.Item
               name="newPassword"

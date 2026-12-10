@@ -153,6 +153,9 @@ deployments (or serverless cold starts) get per-instance limits, and the store r
 
 > **Resolved:** all 19 `<Space direction="vertical">` occurrences replaced with
 > `orientation="vertical"` (antd 6 deprecated `direction`). Verified via typecheck + lint.
+> The related `<Alert message>` deprecation (antd 6 → `title`) was fixed 2026-12-10 across the
+> 8 remaining occurrences (offline indicator, search/gamification error alerts, auth pages,
+> admin gamification panel).
 
 **Problem (historical).** Dev-server logs showed `[antd: Space] direction is deprecated. Please use
 orientation instead` (seen on `/search`). Cosmetic now; will break on a future antd major.

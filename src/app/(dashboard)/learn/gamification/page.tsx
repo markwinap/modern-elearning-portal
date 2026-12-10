@@ -50,7 +50,7 @@ export default function GamificationPage() {
   if (error) {
     return (
       <Alert
-        message="Failed to load achievements"
+        title="Failed to load achievements"
         description={error.message}
         type="error"
         showIcon

@@ -192,7 +192,7 @@ function SearchPageContent() {
 
       {error && (
         <Alert
-          message="Search failed"
+          title="Search failed"
           description={error.message}
           type="error"
           showIcon

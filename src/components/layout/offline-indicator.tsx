@@ -13,7 +13,7 @@ export function OfflineIndicator() {
     <Alert
       type="warning"
       showIcon
-      message="You are offline. Cached pages and course content are still available."
+      title="You are offline. Cached pages and course content are still available."
       banner
       role="status"
       aria-live="polite"

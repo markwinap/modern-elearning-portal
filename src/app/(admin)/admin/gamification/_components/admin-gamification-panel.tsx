@@ -104,7 +104,7 @@ export function AdminGamificationPanel({ initialConfig }: Props) {
 
       {error ? (
         <Alert
-          message="Error"
+          title="Error"
           description={error}
           type="error"
           showIcon
