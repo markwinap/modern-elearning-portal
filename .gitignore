@@ -43,7 +43,11 @@ yarn-error.log*
 *.tsbuildinfo
 
 # idea files
-.idea.opencode/openwebui-openapi.json
+.idea
+.opencode/openwebui-openapi.json
+
+# opencode agent cache (never commit)
+.opencode/index/
 
 # playwright mcp
 .playwright-mcp
