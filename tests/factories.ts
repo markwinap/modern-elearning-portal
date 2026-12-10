@@ -6,6 +6,7 @@ import {
   courseSections,
   courses,
   enrollments,
+  notifications,
   quizAnswers,
   quizAttempts,
   quizQuestions,
@@ -143,7 +144,7 @@ export async function createTestActivity(
       sectionId,
       title: overrides.title ?? `Test ${type}`,
       type,
-      gradable: type === "quiz" ? true : false,
+      gradable: overrides.gradable ?? type === "quiz",
       completionType,
     })
     .returning();
@@ -229,6 +230,9 @@ export async function createTestEnrollment(
 
 export async function deleteTestUsers(userIds: string[]) {
   if (userIds.length === 0) return;
+  // notifications.userId references user without a cascade, so clear them
+  // first (email_logs.notification_id is "set null", so it won't block).
+  await db.delete(notifications).where(inArray(notifications.userId, userIds));
   await db.delete(user).where(inArray(user.id, userIds));
 }
 
