@@ -3,6 +3,7 @@ import {
   boolean,
   customType,
   index,
+  integer,
   pgEnum,
   pgTable,
   pgTableCreator,
@@ -163,6 +164,9 @@ export const user = pgTable("user", {
   banned: boolean("banned").default(false),
   banReason: text("ban_reason"),
   banExpires: timestamp("ban_expires"),
+  // better-auth two-factor plugin: true once the user completes TOTP
+  // verification after enabling 2FA from their profile.
+  twoFactorEnabled: boolean("two_factor_enabled").notNull().default(false),
   createdAt: timestamp("created_at")
     .$defaultFn(() => new Date())
     .notNull(),
@@ -213,6 +217,26 @@ export const verification = pgTable("verification", {
   expiresAt: timestamp("expires_at").notNull(),
   createdAt: timestamp("created_at").$defaultFn(() => new Date()),
   updatedAt: timestamp("updated_at").$defaultFn(() => new Date()),
+});
+
+/**
+ * better-auth two-factor plugin store (SUGGESTIONS #12): the encrypted TOTP
+ * secret and backup codes per user, plus lockout bookkeeping for failed
+ * sign-in verification attempts. `lockedUntil` gates brute-force retries;
+ * `failedVerificationCount` resets on success.
+ */
+export const twoFactor = pgTable("two_factor", {
+  id: text("id").primaryKey(),
+  secret: text("secret").notNull(),
+  backupCodes: text("backup_codes").notNull(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  verified: boolean("verified").notNull().default(true),
+  failedVerificationCount: integer("failed_verification_count")
+    .notNull()
+    .default(0),
+  lockedUntil: timestamp("locked_until"),
 });
 
 // ─── Categories (adjacency-list tree) ────────────────────────────────────────

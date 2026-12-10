@@ -1,10 +1,16 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { admin } from "better-auth/plugins";
+import { admin, twoFactor } from "better-auth/plugins";
 
 import { env } from "~/env";
 import { db } from "~/server/db";
-import { account, session, user, verification } from "~/server/db/schema";
+import {
+  account,
+  session,
+  twoFactor as twoFactorTable,
+  user,
+  verification,
+} from "~/server/db/schema";
 import { logAuditEvent } from "~/server/lib/audit";
 import { sendEmail } from "~/server/lib/email";
 import {
@@ -64,9 +70,14 @@ export const auth = betterAuth({
   secret: env.BETTER_AUTH_SECRET,
   database: drizzleAdapter(db, {
     provider: "pg",
-    schema: { user, session, account, verification },
+    schema: { user, session, account, verification, twoFactor: twoFactorTable },
   }),
-  plugins: [admin({ defaultRole: "student" })],
+  plugins: [
+    admin({ defaultRole: "student" }),
+    // Opt-in TOTP 2FA (SUGGESTIONS #12): users enable it from their profile;
+    // email OTP is not configured, so only the TOTP method is offered.
+    twoFactor({ issuer: "Modern E-Learning Portal" }),
+  ],
   databaseHooks: {
     session: {
       create: {

@@ -2,7 +2,7 @@ import "dotenv/config";
 
 import { writeFileSync } from "node:fs";
 
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
 import { auth } from "~/server/better-auth";
 import { db } from "~/server/db";
@@ -14,6 +14,7 @@ import {
   enrollments,
   quizzes,
   quizQuestions,
+  twoFactor,
   user,
 } from "~/server/db/schema";
 
@@ -103,6 +104,16 @@ async function main() {
     .update(user)
     .set({ role: "admin", emailVerified: true })
     .where(eq(user.id, admin.id));
+
+  // Defensive: if 2FA was ever enabled on a shared E2E user (e.g. by manual
+  // testing), auth.setup.ts sign-in would hit the two-factor challenge and
+  // every downstream spec would fail. Reset it on every seed.
+  const e2eUserIds = [teacher.id, student.id, admin.id];
+  await db
+    .update(user)
+    .set({ twoFactorEnabled: false })
+    .where(inArray(user.id, e2eUserIds));
+  await db.delete(twoFactor).where(inArray(twoFactor.userId, e2eUserIds));
 
   console.log("Creating E2E course, section, quiz and questions...");
 

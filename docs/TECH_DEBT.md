@@ -38,6 +38,13 @@ aborting push earlier — and in doing so broke provisioning of fresh databases 
 **Do not** re-add `tablesFilter` — it makes push fail on any database where the auth tables exist
 (drizzle-kit catches the error and exits 0, so it fails *silently*).
 
+**Related quirk (2026-12-10):** on a **non-empty** database, `db:push` may also try to re-add
+unique constraints that already exist (`badge_assertion_course_user`, `certificate_course_user` —
+identical definitions in dev and test) and prompt *"Do you want to truncate … table?"*, which
+**fails in non-TTY shells** (`Interactive prompts require a TTY`). Use `--force` (auto-approves
+the truncation — acceptable on the test DB, `seed:e2e` recreates the fixtures) or apply the new
+migration's SQL by hand via `docker exec … psql` (done for `0019`).
+
 ## 2. Migration history exists but lags the schema — ✅ RESOLVED (2026-12-10)
 
 > **Resolved:** re-baselined. `pnpm db:generate` produced a single missing change — migration

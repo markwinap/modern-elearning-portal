@@ -18,6 +18,7 @@ export function createTestSession(user: {
       banned: false,
       banReason: null,
       banExpires: null,
+      twoFactorEnabled: false,
       createdAt: now,
       updatedAt: now,
     },

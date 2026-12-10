@@ -24,6 +24,8 @@ import { LockOutlined, MailOutlined, UserOutlined } from "@ant-design/icons";
 import { authClient } from "~/server/better-auth/client";
 import { useTRPC } from "~/trpc/react";
 
+import { TwoFactorSection } from "./two-factor-section";
+
 interface User {
   id: string;
   name: string;
@@ -293,6 +295,10 @@ export function ProfileForm({ user }: Props) {
             <Divider />
 
             <NotificationPreferencesSection />
+
+            <Divider />
+
+            <TwoFactorSection />
           </Card>
         </Col>
       </Row>

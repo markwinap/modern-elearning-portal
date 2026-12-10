@@ -33,7 +33,7 @@
 
 | Gap | Notes | Effort |
 | --- | --- | --- |
-| **2FA / MFA** | better-auth ships a two-factor plugin; it is not enabled in `config.ts`. | M |
+| ~~**2FA / MFA**~~ | ✅ Added 2026-12-10: opt-in TOTP 2FA (better-auth two-factor plugin) — enable/disable/regenerate from the profile, inline login challenge with backup codes. Email OTP not configured (no sendOTP), TOTP only. | M |
 | **Session management UI** | No device list / session revocation for users. | M |
 | **Account deletion & data export (GDPR/CCPA)** | No self-service delete or export; no data-retention policy. Banning exists (admin), deletion does not. | M |
 | ~~**Admin impersonation UI**~~ | ✅ Added 2026-12-10: impersonate/stop from the admin users table + dashboard banner; audit-logged via better-auth database hooks (`admin.impersonate` / `admin.stop_impersonate`). | S–M |

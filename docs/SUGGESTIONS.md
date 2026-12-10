@@ -54,8 +54,15 @@
     log `admin.impersonate` / `admin.stop_impersonate` to `audit_log` (audit failures never
     block auth). `e2e/admin/impersonation.spec.ts` covers the happy path (incl. banner UI),
     the audit rows, and the FORBIDDEN/NOT_FOUND cases.
-12. **Enable better-auth 2FA plugin** (M effort, high trust payoff for an LMS handling minors'
-    data in real deployments).
+12. ✅ **Enable better-auth 2FA plugin** — **done 2026-12-10**: opt-in TOTP 2FA for all
+    users. `twoFactor` plugin in `src/server/better-auth/config.ts` (+ `twoFactor` table and
+    `user.twoFactorEnabled` in `schema.ts`, migration `0019`); profile page has an
+    Enable/Disable/Regenerate-backup-codes section (`two-factor-section.tsx`, password-confirmed
+    modals, copyable `otpauth://` URI — no QR dependency added); the login form handles the
+    `twoFactorRedirect` challenge inline (TOTP or backup code). `e2e/two-factor.spec.ts` uses a
+    dedicated disposable account per run (computed TOTP via `node:crypto`, no new deps) and
+    cleans up via the admin plugin's `remove-user`; `seed:e2e` defensively resets 2FA on the
+    shared E2E users so `auth.setup.ts` can never break.
 13. **Observability**: Sentry (or OpenTelemetry) + structured server logging; keep the tRPC
     timing middleware but emit metrics.
 14. ✅ **Schedule the digest cron** — **done 2026-12-10**: `vercel.json` cron entry
