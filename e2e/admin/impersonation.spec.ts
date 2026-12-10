@@ -146,8 +146,15 @@ test.describe("admin impersonation", () => {
     expect(impersonated.body.user?.id).toBe(fixtures.studentId);
 
     // The session cookie now belongs to the student: the dashboard shows the
-    // impersonation banner with the impersonated user's name.
+    // impersonation banner with the impersonated user's name. The banner text
+    // is server-rendered, so wait for the header's post-hydration unread-count
+    // query to fire before clicking — a pre-hydration click would be silently
+    // dropped (see e2e/admin/learning-paths.spec.ts for the pattern).
+    const unreadCount = page.waitForResponse((r) =>
+      r.url().includes("notification.getUnreadCount"),
+    );
     await page.goto("/dashboard");
+    await unreadCount;
     await expect(page.getByText("You are viewing the portal as")).toBeVisible();
 
     // Stopping through the banner button restores the admin session and
