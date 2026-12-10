@@ -35,7 +35,7 @@
 | --- | --- | --- |
 | ~~**2FA / MFA**~~ | ✅ Added 2026-12-10: opt-in TOTP 2FA (better-auth two-factor plugin) — enable/disable/regenerate from the profile, inline login challenge with backup codes. Email OTP not configured (no sendOTP), TOTP only. | M |
 | **Session management UI** | No device list / session revocation for users. | M |
-| **Account deletion & data export (GDPR/CCPA)** | No self-service delete or export; no data-retention policy. Banning exists (admin), deletion does not. | M |
+| ~~**Account deletion & data export (GDPR/CCPA)**~~ | ✅ Added 2026-12-10: self-service `user.exportData` (full JSON export of profile, enrollments, progress, assessments, achievements, communication) + `user.deleteAccount` (password-confirmed anonymization: credentials/sessions/2FA destroyed, identity scrubbed, email freed; authored content stays detached). Admins excluded to prevent lockout. Profile UI: "Data & Privacy" section. | M |
 | ~~**Admin impersonation UI**~~ | ✅ Added 2026-12-10: impersonate/stop from the admin users table + dashboard banner; audit-logged via better-auth database hooks (`admin.impersonate` / `admin.stop_impersonate`). | S–M |
 | **Email preferences center** | Notifications exist; per-channel/per-topic preferences do not. | M |
 

@@ -24,6 +24,7 @@ import { LockOutlined, MailOutlined, UserOutlined } from "@ant-design/icons";
 import { authClient } from "~/server/better-auth/client";
 import { useTRPC } from "~/trpc/react";
 
+import { DataPrivacySection } from "./data-privacy-section";
 import { TwoFactorSection } from "./two-factor-section";
 
 interface User {
@@ -299,6 +300,10 @@ export function ProfileForm({ user }: Props) {
             <Divider />
 
             <TwoFactorSection />
+
+            <Divider />
+
+            <DataPrivacySection role={user.role ?? "student"} />
           </Card>
         </Col>
       </Row>

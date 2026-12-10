@@ -83,7 +83,10 @@
 16. General assignments activity (deadline/late policy) — MISSING_FEATURES §1.
 17. Bulk roster CSV import + gradebook export — §1 (quick wins for real courses).
 18. Student calendar/deadline view — §2.
-19. Account deletion + data export (compliance) — §3.
+19. ✅ **Account deletion + data export** — **done 2026-12-10**: `user.exportData`
+    (JSON portability export) + `user.deleteAccount` (password-confirmed
+    anonymization — credentials/sessions/2FA destroyed, email freed, authored
+    content stays detached); "Data & Privacy" section on the profile.
 20. ✅ **Announcement scheduling** — **done 2026-12-10**: `scheduledAt`/`expiresAt`
     columns (migration `0020`), visibility-window filtering for learners in
     `announcement.listByCourse` + the dashboard, scheduling/expiry DatePickers and
