@@ -275,16 +275,51 @@ async function main() {
     });
   }
 
+  console.log("Creating E2E access-key course...");
+  const accessKey = "e2e-access-key";
+  const [accessCourse] = await db
+    .insert(courses)
+    .values({
+      title: "E2E Access Course",
+      slug: "e2e-access-course",
+      description: "Seeded for E2E enrollment access-key tests",
+      categoryId: categoryRow.id,
+      teacherId: teacher.id,
+      status: "published",
+      locationType: "online",
+      accessKey,
+      // One seat only — lets the enrollment spec prove the capacity limit.
+      maxEnrollments: 1,
+    })
+    .onConflictDoNothing({ target: courses.slug })
+    .returning();
+  const accessCourseRow =
+    accessCourse ??
+    (
+      await db
+        .select()
+        .from(courses)
+        .where(eq(courses.slug, "e2e-access-course"))
+    )[0];
+  if (!accessCourseRow) {
+    throw new Error("Failed to seed access-key course");
+  }
+
   const fixture = {
     courseId: courseRow.id,
     courseSlug: courseRow.slug,
     activityId: activityRow.id,
+    accessCourseId: accessCourseRow.id,
+    accessKey,
+    studentId: student.id,
   };
   writeFileSync("e2e/e2e-fixtures.json", JSON.stringify(fixture, null, 2));
 
   console.log("E2E seed complete.");
   console.log(`  Course id: ${courseRow.id}`);
   console.log(`  Activity id: ${activityRow.id}`);
+  console.log(`  Access-key course id: ${accessCourseRow.id}`);
+  console.log(`  Student id: ${student.id}`);
 }
 
 main()

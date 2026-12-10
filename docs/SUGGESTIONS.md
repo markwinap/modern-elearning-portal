@@ -34,9 +34,14 @@
 8. ✅ **Raise coverage thresholds** from 1% to a real gate — **done 2026-12-10**: 55% statements /
    40% branches / 50% functions / 55% lines (measured 61.2 / 46.2 / 56.0 / 62.5); ratchet up as
    coverage grows.
-9. **E2E for the security-critical flows that lack it**: enrollment-mode enforcement
-   (access-key wrong/right, waitlist), announcement/discussion ownership, certificate revocation.
-   Follow `e2e/security.spec.ts` patterns (fixture IDs, no hardcoded IDs, web-first assertions).
+9. ✅ **E2E for the security-critical flows that lack it** — **done 2026-12-10**:
+   `e2e/security-flows.spec.ts` (7 tests) covers enrollment access control (wrong/correct access
+   key, capacity limit, waitlisting revokes course access), announcement ownership, discussion
+   author-only deletion, and certificate revocation (teacher-only + public verification).
+   `scripts/seed-e2e.ts` now seeds an access-key course (`maxEnrollments: 1`) and writes
+   `accessCourseId`/`accessKey`/`studentId` into `e2e/e2e-fixtures.json`. Note: tRPC v11 serializes
+   error codes as JSON-RPC numbers over HTTP (FORBIDDEN is -32003), so the spec maps string codes
+   to the wire codes.
 
 ## Priority 3 — platform maturity
 
