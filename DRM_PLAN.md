@@ -1,3 +1,10 @@
+> **Status: aspirational proposal — NOT implemented.** Nothing in this document reflects the
+> current architecture (see TECH_DEBT.md §13). Today, quiz content is served as JSON to the
+> client; answers are masked server-side for non-owners (`correctAnswer` is stripped), but the
+> questions themselves are visible in DevTools. If content protection becomes a requirement,
+> treat the plan below as a starting-point design discussion, not a spec — including its
+> latency and accessibility trade-offs.
+
 Architecture Overview
 To secure questions using DRM, you must convert the React content into a video file (.mp4 or .m3u8) before it reaches the client, then stream it using an encrypted protocol. 
 

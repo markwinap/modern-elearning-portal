@@ -136,6 +136,8 @@ As of 2026-12-09 (post-upgrade, post-format):
       slug `e2e-created-course-*`, `E2E Learning Path*` paths, `e2e-2fa-*@example.com`
       disposable accounts); seeded fixtures untouched, no re-seed needed. Cleaned the 11
       orphan courses + 3 orphan 2FA accounts found in the test DB.
+- [x] **DRM_PLAN.md status banner** (TECH_DEBT §13) — **done 2026-12-10**: banner marks
+      it as an aspirational proposal (not implemented); current behavior documented inline.
 - [ ] **Push the 2026-12-10 commits** (25 local commits ahead of origin, `3f43e54`–`48ec6d8` +
       the 2FA + Sentry + reset commits — needs a GitHub PAT; no credential helper / `gh` /
       token available).

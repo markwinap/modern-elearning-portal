@@ -207,13 +207,16 @@ schema at runtime and the app crashed with `SCHEMA_MISMATCH` until the column wa
 `pnpm db:push`, and re-run e2e (auth setup exercises the adapter). The same applies to any
 dependency that ships Drizzle schemas.
 
-## 13. DRM_PLAN.md is aspirational
+## 13. DRM_PLAN.md is aspirational — ✅ RESOLVED (2026-12-10)
 
-**Problem.** `DRM_PLAN.md` describes server-side video rendering + DRM (Remotion/HLS/Widevine).
-Nothing is implemented; quiz content is served as JSON to the client (answers are masked
-server-side, but the questions themselves are visible in DevTools).
+> **Resolved:** `DRM_PLAN.md` now opens with a status banner: aspirational proposal, not
+> implemented, current behavior documented (JSON-served quizzes, server-side answer masking).
 
-**Remedy.** Treat as a future feature proposal, not current architecture. See
+**Problem (historical).** `DRM_PLAN.md` describes server-side video rendering + DRM
+(Remotion/HLS/Widevine). Nothing is implemented; quiz content is served as JSON to the client
+(answers are masked server-side, but the questions themselves are visible in DevTools).
+
+**Remedy (historical).** Treat as a future feature proposal, not current architecture. See
 [MISSING_FEATURES.md](MISSING_FEATURES.md).
 
 ## 14. Shared dev DB accumulates e2e artifacts — ✅ RESOLVED (2026-12-10)
