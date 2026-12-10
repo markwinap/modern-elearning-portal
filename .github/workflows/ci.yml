@@ -11,6 +11,81 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
+  audit:
+    name: Security Audit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 10.22.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+
+      - name: Audit dependencies (fail on moderate+)
+        run: pnpm audit --audit-level=moderate
+
+  migrations:
+    name: Migrations
+    runs-on: ubuntu-latest
+    env:
+      # drizzle.config.ts loads ~/env; generate/migrate don't need the app's
+      # full env, so skip validation and only supply DATABASE_URL.
+      SKIP_ENV_VALIDATION: "true"
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/modern-elearning-portal
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: modern-elearning-portal
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 10.22.0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: "pnpm"
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # Validate the committed migration chain provisions a fresh database —
+      # this is exactly the production deploy path (pnpm db:migrate).
+      - name: Apply migrations to a fresh database
+        run: pnpm db:migrate
+
+      # Fail if schema.ts drifted from the committed migrations without a
+      # generated migration to match.
+      - name: Check for schema drift
+        run: |
+          pnpm db:generate
+          if [ -n "$(git status --porcelain drizzle/)" ]; then
+            echo "::error::src/server/db/schema.ts changed without a committed migration. Run 'pnpm db:generate', review the SQL, and commit drizzle/."
+            git status --porcelain drizzle/
+            exit 1
+          fi
+          echo "Migrations apply cleanly and are in sync with schema.ts"
+
   lint:
     name: Lint
     runs-on: ubuntu-latest
