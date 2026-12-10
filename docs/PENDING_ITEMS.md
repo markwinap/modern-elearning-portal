@@ -177,10 +177,11 @@ As of 2026-12-09 (post-upgrade, post-format):
       `e2e/assignment-editor.spec.ts` + `e2e/student/assignment-submit.spec.ts`;
       `seed:e2e` seeds a configured "E2E Assignment" (`assignmentActivityId` fixture);
       `db:reset:e2e` clears seeded-activity submissions.
-- [ ] **Push the 2026-12-10 commits** (34 local commits ahead of origin, `3f43e54`–HEAD —
+- [ ] **Push the 2026-12-10 commits** (35 local commits ahead of origin, `3f43e54`–HEAD —
       includes 2FA, Sentry, E2E reset, schema split, announcement scheduling, account
-      deletion/export, learner calendar, roster import/gradebook export, general
-      assignments — needs a GitHub PAT; no credential helper / `gh` / token available).
+      deletion/export, learner calendar (+ agenda-legend header fix), roster
+      import/gradebook export, general assignments — needs a GitHub PAT; no credential
+      helper / `gh` / token available).
 - [ ] Rotate the Open WebUI token noted in `.env.example` (historical leak, flagged there).
 
 ## 5. Environment & gotchas (read before debugging)
