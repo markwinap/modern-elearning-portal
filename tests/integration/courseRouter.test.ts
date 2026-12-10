@@ -34,7 +34,11 @@ describe("courseRouter integration", () => {
   it("lists published courses publicly", async () => {
     const teacher = await createTestUser({ role: "teacher" });
     resourceIds.users.push(teacher.id);
-    const course = await createTestCourse(teacher.id);
+    // Unique title + search filter: the list is ordered by createdAt DESC and
+    // other vitest files create published courses in parallel against the
+    // shared test DB, so page 1 alone is not deterministic.
+    const title = `Listed Course ${crypto.randomUUID()}`;
+    const course = await createTestCourse(teacher.id, { title });
     resourceIds.courses.push(course.id);
 
     const caller = createCaller({
@@ -43,7 +47,11 @@ describe("courseRouter integration", () => {
       headers: new Headers(),
     });
 
-    const result = await caller.course.list({ page: 1, limit: 10 });
+    const result = await caller.course.list({
+      page: 1,
+      limit: 10,
+      search: title,
+    });
     expect(result.some((c) => c.id === course.id)).toBe(true);
   });
 
