@@ -7,6 +7,7 @@ export const NOTIFICATION_TYPES = [
   "enrollment_approved",
   "enrollment_rejected",
   "enrollment_status_changed",
+  "roster_enrolled",
   "grade_posted",
   "discussion_message",
 ] as const;
@@ -102,6 +103,14 @@ export function notificationToTemplate(
         hrefLabel: "Open course",
       };
     }
+
+    case "roster_enrolled":
+      return {
+        title: "Added to a course",
+        body: `An instructor added you to ${courseTitle}.`,
+        href: courseSlug ? `/courses/${courseSlug}` : "/my-courses",
+        hrefLabel: "Open course",
+      };
 
     case "grade_posted": {
       const rawScore = getNumber(payload.rawScore);

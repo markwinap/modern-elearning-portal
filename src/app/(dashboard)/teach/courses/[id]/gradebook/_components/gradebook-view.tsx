@@ -16,9 +16,11 @@ import {
   message,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { PlusOutlined } from "@ant-design/icons";
+import { DownloadOutlined, PlusOutlined } from "@ant-design/icons";
 
 import { type RouterOutputs } from "~/trpc/react";
+
+import { downloadCsvFile } from "~/lib/csv";
 
 import { EntityTable } from "~/components/ui/entity-table";
 import { ToolbarRow } from "~/components/ui/toolbar-row";
@@ -104,6 +106,38 @@ export function GradebookView({ courseId }: Props) {
   }, [students]);
 
   type StudentRow = Student & { gradeByActivity: Map<number, GradeEntry> };
+
+  /** Builds the on-screen grade grid as CSV and triggers a download. */
+  const exportCsv = () => {
+    const header = [
+      "Student",
+      "Email",
+      "Enrollment Status",
+      ...activities.map((act) => `${act.title} (${act.sectionTitle})`),
+      "Final %",
+      "Final Grade",
+    ];
+    const rows = students.map((student) => {
+      const gradeByActivity = new Map<number, GradeEntry>(
+        student.grades.map((grade) => [grade.activityId, grade]),
+      );
+      return [
+        student.userName ?? "Unknown",
+        student.userEmail,
+        student.status,
+        ...activities.map((act) => {
+          const grade = gradeByActivity.get(act.id);
+          return grade
+            ? `${grade.rawScore ?? 0}/${grade.maxScore ?? 0} (${grade.percentage ?? 0}%)`
+            : "";
+        }),
+        student.finalPercentage !== null ? String(student.finalPercentage) : "",
+        student.letterGrade ?? "",
+      ];
+    });
+    downloadCsvFile(`gradebook-course-${courseId}.csv`, [header, ...rows]);
+    messageApi.success("Gradebook exported");
+  };
 
   const GradeCell = ({
     grade,
@@ -231,6 +265,9 @@ export function GradebookView({ courseId }: Props) {
         }
         right={
           <Space>
+            <Button icon={<DownloadOutlined />} onClick={exportCsv}>
+              Export CSV
+            </Button>
             <CategoryManager courseId={courseId} />
             <Button
               type="primary"

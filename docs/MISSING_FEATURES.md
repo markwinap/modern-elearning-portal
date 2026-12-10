@@ -9,8 +9,8 @@
 | Gap | Notes | Effort |
 | --- | --- | --- |
 | **General assignments** (submit files/text with deadline, late policy, resubmission) | Workshops cover peer-assessed work only; there is no simple "hand in a document" activity. | M |
-| **Bulk student import** (CSV roster, cohort enrollment) | Enrollment is one-by-one (self-enroll, access key, manual). Question bank has CSV import; students do not. | M |
-| **Gradebook export** (CSV/Excel of grades, insights) | Gradebook is view-only in-app. | S |
+| ~~**Bulk student import**~~ (CSV roster, cohort enrollment) | ✅ Added 2026-12-10: `enrollment.importRoster` (teacher) — CSV of `email[,name]` rows enrolls existing accounts by email (max 500/import, capacity-aware, re-admits rejected students, per-row errors, notifications + audit log); "Import Roster" modal on the course students page. Account creation from rosters still open. | M |
+| ~~**Gradebook export**~~ (CSV/Excel of grades, insights) | ✅ Added 2026-12-10: "Export CSV" on the gradebook — student × activity grid with final percentage/letter, RFC 4180 quoting. Excel export still open. | S |
 | **Assignment/quiz plagiarism checks & proctoring** | Workshops accept free text; no similarity tooling, no browser lockdown for quizzes. | L |
 | **Course duplication / templates** | No "copy course" or template library — authors rebuild structure manually. | M |
 | ~~**Announcement scheduling & expiry**~~ | ✅ Added 2026-12-10: `scheduledAt`/`expiresAt` on announcements (migration `0020`). Learners only see announcements inside the window; teachers/admins see and manage all. Notifications fire immediately only for announcements visible at creation. | S |

@@ -159,10 +159,18 @@ As of 2026-12-09 (post-upgrade, post-format):
       `dashboard.getCalendarEvents` (quiz-closes, workshop deadlines, expanded weekly
       session occurrences, enrollment-scoped); student nav entry. 185 unit/integration
       tests + 54 e2e green. ICS export still open.
-- [ ] **Push the 2026-12-10 commits** (31 local commits ahead of origin, `3f43e54`–HEAD —
+- [x] **Bulk roster CSV import + gradebook export** (SUGGESTIONS #17 / MISSING_FEATURES §1) —
+      **done 2026-12-10**: `enrollment.importRoster` (CSV `email[,name]` rows enroll
+      existing accounts by email — max 500/import, capacity-aware, re-admits rejected
+      students, per-row errors, `roster_enrolled` notifications, audit log) + "Import
+      Roster" modal on the students page; "Export CSV" on the gradebook builds the
+      student × activity grid client-side (`src/lib/csv.ts`, RFC 4180). Also fixed a
+      pre-hydration click flake in the impersonation e2e spec. 189 unit/integration
+      tests + 56 e2e green.
+- [ ] **Push the 2026-12-10 commits** (33 local commits ahead of origin, `3f43e54`–HEAD —
       includes 2FA, Sentry, E2E reset, schema split, announcement scheduling, account
-      deletion/export, learner calendar — needs a GitHub PAT; no credential helper /
-      `gh` / token available).
+      deletion/export, learner calendar, roster import/gradebook export — needs a GitHub
+      PAT; no credential helper / `gh` / token available).
 - [ ] Rotate the Open WebUI token noted in `.env.example` (historical leak, flagged there).
 
 ## 5. Environment & gotchas (read before debugging)

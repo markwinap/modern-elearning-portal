@@ -18,6 +18,49 @@ import {
   user,
 } from "~/server/db/schema";
 
+/** Max student rows accepted in a single roster import. */
+const ROSTER_IMPORT_MAX_ROWS = 500;
+
+interface RosterRow {
+  /** 1-based line number in the uploaded CSV, for error reporting. */
+  line: number;
+  email: string;
+}
+
+interface RosterParseResult {
+  rows: RosterRow[];
+  /** Non-empty lines that don't parse as `email[,name]` data rows. */
+  invalid: { line: number; content: string }[];
+}
+
+/**
+ * Parses a roster CSV: one student per line with `email` in the first column
+ * and an optional `name` in the second. A conventional `email,name` header
+ * row and blank lines are skipped; anything else that isn't a valid email
+ * is reported back as invalid.
+ */
+function parseRosterCsv(content: string): RosterParseResult {
+  const rows: RosterRow[] = [];
+  const invalid: { line: number; content: string }[] = [];
+  const lines = content.replace(/^\uFEFF/, "").split(/\r?\n/);
+
+  lines.forEach((raw, index) => {
+    const line = raw.trim();
+    if (!line) return;
+    // Skip a conventional header row.
+    if (index === 0 && /^e-?mail(\s*,|$)/i.test(line)) return;
+    const email = (line.split(",")[0] ?? "").trim().toLowerCase();
+    const parsed = z.email().safeParse(email);
+    if (!parsed.success) {
+      invalid.push({ line: index + 1, content: line });
+      return;
+    }
+    rows.push({ line: index + 1, email: parsed.data });
+  });
+
+  return { rows, invalid };
+}
+
 export const enrollmentRouter = createTRPCRouter({
   enroll: protectedProcedure
     .use(strictRateLimitMiddleware)
@@ -243,6 +286,160 @@ export const enrollmentRouter = createTRPCRouter({
           },
         });
       }
+    }),
+
+  /**
+   * Bulk-enroll existing platform users from a CSV roster (SUGGESTIONS #17).
+   * Rows are `email[,name]`; accounts are matched by email — unknown emails
+   * are reported back as errors rather than silently creating accounts.
+   * Existing enrollments are skipped, except previously rejected ones, which
+   * the roster re-admits (the roster is authoritative).
+   */
+  importRoster: teacherProcedure
+    .use(strictRateLimitMiddleware)
+    .input(
+      z.object({
+        courseId: z.number().int(),
+        csv: z.string().max(200_000),
+      }),
+    )
+    .mutation(async ({ ctx, input }) => {
+      const [course] = await ctx.db
+        .select({
+          teacherId: courses.teacherId,
+          title: courses.title,
+          slug: courses.slug,
+          maxEnrollments: courses.maxEnrollments,
+        })
+        .from(courses)
+        .where(eq(courses.id, input.courseId))
+        .limit(1);
+      if (!course) throw new TRPCError({ code: "NOT_FOUND" });
+      assertOwnerOrAdmin(ctx, course.teacherId);
+
+      const { rows, invalid } = parseRosterCsv(input.csv);
+      if (rows.length + invalid.length === 0) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: "No student rows found — expected one email per line.",
+        });
+      }
+      if (rows.length > ROSTER_IMPORT_MAX_ROWS) {
+        throw new TRPCError({
+          code: "BAD_REQUEST",
+          message: `Rosters are limited to ${ROSTER_IMPORT_MAX_ROWS} students per import.`,
+        });
+      }
+
+      const [cnt] = await ctx.db
+        .select({ count: sql<number>`count(*)::int` })
+        .from(enrollments)
+        .where(
+          and(
+            eq(enrollments.courseId, input.courseId),
+            eq(enrollments.status, "active"),
+          ),
+        );
+      let activeCount = cnt?.count ?? 0;
+
+      const errors: { line: number; email: string; reason: string }[] =
+        invalid.map((row) => ({
+          line: row.line,
+          email: row.content,
+          reason: "Not a valid email address",
+        }));
+      let enrolled = 0;
+      let skipped = 0;
+
+      const notifyRosterEnrollment = (userId: string) =>
+        createNotification({
+          userId,
+          type: "roster_enrolled",
+          payload: {
+            courseId: input.courseId,
+            courseSlug: course.slug,
+            courseTitle: course.title,
+          },
+        });
+
+      for (const row of rows) {
+        const [account] = await ctx.db
+          .select({ id: user.id })
+          .from(user)
+          .where(eq(user.email, row.email))
+          .limit(1);
+        if (!account) {
+          errors.push({
+            line: row.line,
+            email: row.email,
+            reason: "No account with this email",
+          });
+          continue;
+        }
+        if (course.maxEnrollments && activeCount >= course.maxEnrollments) {
+          errors.push({
+            line: row.line,
+            email: row.email,
+            reason: "Course is full",
+          });
+          continue;
+        }
+
+        const [existing] = await ctx.db
+          .select({ id: enrollments.id, status: enrollments.status })
+          .from(enrollments)
+          .where(
+            and(
+              eq(enrollments.courseId, input.courseId),
+              eq(enrollments.userId, account.id),
+            ),
+          )
+          .limit(1);
+
+        if (existing) {
+          if (existing.status === "rejected") {
+            await ctx.db
+              .update(enrollments)
+              .set({
+                status: "active",
+                enrolledAt: new Date(),
+                reviewedBy: ctx.session.user.id,
+                reviewedAt: new Date(),
+                rejectionReason: null,
+              })
+              .where(eq(enrollments.id, existing.id));
+            activeCount += 1;
+            enrolled += 1;
+            await notifyRosterEnrollment(account.id);
+          } else {
+            skipped += 1;
+          }
+          continue;
+        }
+
+        await ctx.db.insert(enrollments).values({
+          courseId: input.courseId,
+          userId: account.id,
+          role: "student",
+          status: "active",
+          reviewedBy: ctx.session.user.id,
+          reviewedAt: new Date(),
+        });
+        activeCount += 1;
+        enrolled += 1;
+
+        await notifyRosterEnrollment(account.id);
+      }
+
+      await logAuditEvent(ctx, {
+        action: "enrollment.importRoster",
+        actorId: ctx.session.user.id,
+        resourceType: "course",
+        resourceId: input.courseId,
+        metadata: { enrolled, skipped, errorCount: errors.length },
+      });
+
+      return { enrolled, skipped, errors };
     }),
 
   isEnrolled: protectedProcedure

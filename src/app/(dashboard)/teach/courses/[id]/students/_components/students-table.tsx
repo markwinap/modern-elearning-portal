@@ -6,6 +6,9 @@ import { Select, Tag, Typography, message } from "antd";
 import type { ColumnsType } from "antd/es/table";
 
 import { EntityTable } from "~/components/ui/entity-table";
+import { ToolbarRow } from "~/components/ui/toolbar-row";
+
+import { RosterImport } from "./roster-import";
 
 interface Student {
   enrollmentId: number;
@@ -18,9 +21,10 @@ interface Student {
 
 interface Props {
   students: Student[];
+  courseId: number;
 }
 
-export function StudentsTable({ students }: Props) {
+export function StudentsTable({ students, courseId }: Props) {
   const trpc = useTRPC();
   const [messageApi, contextHolder] = message.useMessage();
 
@@ -92,11 +96,14 @@ export function StudentsTable({ students }: Props) {
   return (
     <>
       {contextHolder}
-      <div style={{ marginBottom: 16 }}>
-        <Typography.Text type="secondary">
-          {students.length} student{students.length !== 1 ? "s" : ""} enrolled
-        </Typography.Text>
-      </div>
+      <ToolbarRow
+        left={
+          <Typography.Text type="secondary">
+            {students.length} student{students.length !== 1 ? "s" : ""} enrolled
+          </Typography.Text>
+        }
+        right={<RosterImport courseId={courseId} />}
+      />
       <EntityTable
         dataSource={students}
         columns={columns}

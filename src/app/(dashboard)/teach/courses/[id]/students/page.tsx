@@ -14,5 +14,5 @@ export default async function StudentsPage({ params }: Props) {
   if (isNaN(courseId)) notFound();
 
   const students = await api.enrollment.getStudents({ courseId });
-  return <StudentsTable students={students} />;
+  return <StudentsTable students={students} courseId={courseId} />;
 }

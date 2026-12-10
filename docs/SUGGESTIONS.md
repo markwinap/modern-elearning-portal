@@ -81,7 +81,10 @@
 ## Priority 4 — product features (pick per roadmap)
 
 16. General assignments activity (deadline/late policy) — MISSING_FEATURES §1.
-17. Bulk roster CSV import + gradebook export — §1 (quick wins for real courses).
+17. ✅ **Bulk roster CSV import + gradebook export** — **done 2026-12-10**:
+    `enrollment.importRoster` (CSV `email[,name]` → existing accounts, capacity-aware,
+    per-row errors, `roster_enrolled` notifications, audit log) + "Import Roster" modal
+    on the students page; "Export CSV" on the gradebook (student × activity grid).
 18. ✅ **Student calendar/deadline view** — **done 2026-12-10**: `/calendar` page with
     antd month grid, `dashboard.getCalendarEvents` feed (quiz availability, workshop
     submission/assessment deadlines, expanded weekly session occurrences, enrollment-scoped),
