@@ -5,8 +5,8 @@
 > [PENDING_ITEMS.md](PENDING_ITEMS.md).
 >
 > **2026-12-10 progress:** §2 (migration re-baseline), §3 (legacy scripts), §4 (`next lint`),
-> §8 (antd `Space`), and §15 (CI security gate) are **resolved**. §1 is decided (accept-and-
-> document for dev). Remaining open: §5 (test coverage), §6–§7, §9–§14.
+> §5 (test coverage), §8 (antd `Space`), and §15 (CI security gate) are **resolved**. §1 is
+> decided (accept-and-document for dev). Remaining open: §6–§7, §9–§14.
 
 ## 1. `db:push` churns truncated FK names on every run ⚠️ (dev-only — decided 2026-12-10)
 
@@ -107,9 +107,20 @@ Next 15.5.x and will be removed in Next 16.
 (`npx @next/codemod@canary next-lint-to-eslint-cli .`), or hand-write an `eslint.config.js`/
 flat-config invocation. Update CI and `lint:fix` accordingly.
 
-## 5. Coverage thresholds are decorative; integration coverage is thin
+## 5. Coverage thresholds are decorative; integration coverage is thin — ✅ RESOLVED (2026-12-10)
 
-**Problem.** `vitest.config.ts` sets all coverage thresholds to **1%** — CI can never fail on
+> **Resolved:** every router that received the 2026-12-09 security fixes now has dedicated
+> DB-backed integration tests — this batch added announcement, message, file, wiki, certificate,
+> workshop, and gradebook (7 files, 54 tests), plus a search scope-isolation test and the shared
+> `tests/integration/caller.ts` helper (55 new tests total; suite now 175). Coverage thresholds
+> raised from the decorative 1% to a real gate: **55% statements / 40% branches / 50% functions /
+> 55% lines** (measured baseline 61.2 / 46.2 / 56.0 / 62.5 — ~6 points of headroom on each).
+> Routers still uncovered: user, audit, category, skill, learningPath, dashboard, section,
+> settings, activity, enrollment, notification, lesson, page, progress (only `markActivity` is
+> exercised, via `gamification.test.ts`), questionBank, textMedia, url — add them router-by-router
+> the same way.
+
+**Problem (historical).** `vitest.config.ts` set all coverage thresholds to **1%** — CI could never fail on
 coverage. Only 6 of 29 tRPC routers have integration tests (`authz`, `courseRouter`,
 `dashboardSearch`, `gamification`, `quizRouter`, `skills` — plus cross-cutting security/ownership
 suites). 23 routers (announcement, certificate, file, gradebook, lesson, message,

@@ -27,12 +27,13 @@
 
 ## Priority 2 — test coverage depth
 
-7. **Integration-test the remaining 23 routers** (TECH_DEBT §5), starting with the routers that
-   received security fixes this session: workshop, wiki, message, file, announcement, gradebook,
-   certificate, search. Use `tests/factories.ts` + `createCallerFactory`; assert both the happy
-   path and the `FORBIDDEN` path.
-8. **Raise coverage thresholds** from 1% to a real gate (suggest 20% statements initially, ratchet
-   up quarterly).
+7. ✅ **Integration-test the security-fixed routers** (TECH_DEBT §5) — **done 2026-12-10**:
+   announcement, message, file, wiki, certificate, workshop, gradebook test files (54 tests) plus a
+   search scope-isolation test; every case asserts the happy path **and** the `FORBIDDEN`/
+   `NOT_FOUND` path. The remaining uncovered routers are listed in TECH_DEBT §5.
+8. ✅ **Raise coverage thresholds** from 1% to a real gate — **done 2026-12-10**: 55% statements /
+   40% branches / 50% functions / 55% lines (measured 61.2 / 46.2 / 56.0 / 62.5); ratchet up as
+   coverage grows.
 9. **E2E for the security-critical flows that lack it**: enrollment-mode enforcement
    (access-key wrong/right, waitlist), announcement/discussion ownership, certificate revocation.
    Follow `e2e/security.spec.ts` patterns (fixture IDs, no hardcoded IDs, web-first assertions).

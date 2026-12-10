@@ -18,11 +18,14 @@ export default defineConfig({
       provider: "v8",
       reporter: ["text", "html", "json-summary", "json"],
       reportsDirectory: "./coverage",
+      // Real gate (was decorative 1% until 2026-12-10). Measured baseline:
+      // statements 61.2, branches 46.2, functions 56.0, lines 62.5 — keep ~6
+      // points of headroom and ratchet up as coverage grows.
       thresholds: {
-        statements: 1,
-        branches: 1,
-        functions: 1,
-        lines: 1,
+        statements: 55,
+        branches: 40,
+        functions: 50,
+        lines: 55,
       },
       exclude: [
         "node_modules/",
