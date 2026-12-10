@@ -162,6 +162,7 @@ export async function createTestQuizConfig(
       | "after_last_attempt"
       | "after_due_date"
       | "never";
+    availableUntil: Date | null;
   }> = {},
 ) {
   const [created] = await db
@@ -175,6 +176,7 @@ export async function createTestQuizConfig(
       shuffleQuestions: false,
       shuffleAnswers: false,
       questionsPerAttempt: null,
+      availableUntil: overrides.availableUntil ?? null,
     })
     .returning();
   if (!created) throw new Error("Failed to create test quiz config");

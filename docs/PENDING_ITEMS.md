@@ -154,9 +154,15 @@ As of 2026-12-09 (post-upgrade, post-format):
       password-confirmed anonymization (credentials/sessions/2FA destroyed, email freed,
       authored content stays detached; admins excluded). "Data & Privacy" section on the
       profile. 182 unit/integration tests + 51 e2e green.
-- [ ] **Push the 2026-12-10 commits** (30 local commits ahead of origin, `3f43e54`–HEAD —
+- [x] **Student calendar/deadline view** (SUGGESTIONS #18 / MISSING_FEATURES §2) —
+      **done 2026-12-10**: `/calendar` month grid + agenda fed by
+      `dashboard.getCalendarEvents` (quiz-closes, workshop deadlines, expanded weekly
+      session occurrences, enrollment-scoped); student nav entry. 185 unit/integration
+      tests + 54 e2e green. ICS export still open.
+- [ ] **Push the 2026-12-10 commits** (31 local commits ahead of origin, `3f43e54`–HEAD —
       includes 2FA, Sentry, E2E reset, schema split, announcement scheduling, account
-      deletion/export — needs a GitHub PAT; no credential helper / `gh` / token available).
+      deletion/export, learner calendar — needs a GitHub PAT; no credential helper /
+      `gh` / token available).
 - [ ] Rotate the Open WebUI token noted in `.env.example` (historical leak, flagged there).
 
 ## 5. Environment & gotchas (read before debugging)

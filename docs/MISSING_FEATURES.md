@@ -21,7 +21,7 @@
 
 | Gap | Notes | Effort |
 | --- | --- | --- |
-| **Calendar / deadline view** | Students see "upcoming deadlines" on the dashboard but no calendar, no ICS export. | M |
+| ~~**Calendar / deadline view**~~ | ✅ Added 2026-12-10: `/calendar` page — month grid with quiz-closes, workshop submission/assessment deadlines, and weekly course-session occurrences (restricted to active enrollments in published courses), agenda panel for the selected day. ICS export still open. | M |
 | **Offline write-back** | PWA offline mode is read-only (IndexedDB caches visited content); progress made offline is not synced. | L |
 | **Course reviews / ratings / Q&A per course** | Discussions are enrollment-gated; no public Q&A or ratings on the catalog page. | M |
 | **Live sessions / webinars** | `course_sessions` model recurring times but there is no video/room integration. | XL |

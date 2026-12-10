@@ -82,7 +82,10 @@
 
 16. General assignments activity (deadline/late policy) — MISSING_FEATURES §1.
 17. Bulk roster CSV import + gradebook export — §1 (quick wins for real courses).
-18. Student calendar/deadline view — §2.
+18. ✅ **Student calendar/deadline view** — **done 2026-12-10**: `/calendar` page with
+    antd month grid, `dashboard.getCalendarEvents` feed (quiz availability, workshop
+    submission/assessment deadlines, expanded weekly session occurrences, enrollment-scoped),
+    agenda panel, and student nav entry.
 19. ✅ **Account deletion + data export** — **done 2026-12-10**: `user.exportData`
     (JSON portability export) + `user.deleteAccount` (password-confirmed
     anonymization — credentials/sessions/2FA destroyed, email freed, authored

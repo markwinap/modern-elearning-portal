@@ -3,6 +3,7 @@
 import {
   BellOutlined,
   BookOutlined,
+  CalendarOutlined,
   DashboardOutlined,
   DatabaseOutlined,
   MessageOutlined,
@@ -33,6 +34,11 @@ export function getStudentNavItems(): MenuProps["items"] {
       key: "/grades",
       icon: <TrophyOutlined />,
       label: <Link href="/grades">My Grades</Link>,
+    },
+    {
+      key: "/calendar",
+      icon: <CalendarOutlined />,
+      label: <Link href="/calendar">Calendar</Link>,
     },
     {
       key: "/learn/gamification",
