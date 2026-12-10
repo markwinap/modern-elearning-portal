@@ -42,7 +42,7 @@ jobs:
 
       - name: Comment with Windsurf tips
         if: github.event.action == 'opened'
-        uses: actions/github-script@v7
+        uses: actions/github-script@v9
         with:
           script: |
             const body = `## 🤖 Windsurf AI Review Tips
