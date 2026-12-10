@@ -143,9 +143,15 @@ As of 2026-12-09 (post-upgrade, post-format):
       communication, gamification, relations); `schema.ts` kept as a re-export barrel so all
       consumer imports + drizzle.config.ts unchanged. `db:generate` no-drift, typecheck/lint/
       175 tests green. Docs (AGENTS.md, prompts, CONTRIBUTING, drizzle.config note) updated.
-- [ ] **Push the 2026-12-10 commits** (25 local commits ahead of origin, `3f43e54`–`48ec6d8` +
-      the 2FA + Sentry + reset commits — needs a GitHub PAT; no credential helper / `gh` /
-      token available).
+- [x] **Announcement scheduling & expiry** (SUGGESTIONS #20 / MISSING_FEATURES §1) —
+      **done 2026-12-10**: `scheduledAt`/`expiresAt` columns (migration `0020`), learner
+      visibility-window filtering in `announcement.listByCourse` + dashboard, scheduling
+      DatePickers and Scheduled/Expired tags in the teacher UI. Notifications fire
+      immediately only for announcements visible at creation. 178 unit/integration tests +
+      50 e2e green.
+- [ ] **Push the 2026-12-10 commits** (29 local commits ahead of origin, `3f43e54`–HEAD —
+      includes 2FA, Sentry, E2E reset, schema split, announcement scheduling — needs a
+      GitHub PAT; no credential helper / `gh` / token available).
 - [ ] Rotate the Open WebUI token noted in `.env.example` (historical leak, flagged there).
 
 ## 5. Environment & gotchas (read before debugging)

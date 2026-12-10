@@ -49,6 +49,10 @@ export const announcements = createTable(
     title: d.varchar({ length: 256 }).notNull(),
     content: d.text().notNull(),
     pinned: d.boolean().default(false).notNull(),
+    /** Optional: announcement only becomes visible to learners at this time. */
+    scheduledAt: d.timestamp({ withTimezone: true }),
+    /** Optional: announcement stops being visible to learners after this time. */
+    expiresAt: d.timestamp({ withTimezone: true }),
     createdAt: d
       .timestamp({ withTimezone: true })
       .$defaultFn(() => new Date())

@@ -84,7 +84,11 @@
 17. Bulk roster CSV import + gradebook export — §1 (quick wins for real courses).
 18. Student calendar/deadline view — §2.
 19. Account deletion + data export (compliance) — §3.
-20. Announcement scheduling — §1 (small).
+20. ✅ **Announcement scheduling** — **done 2026-12-10**: `scheduledAt`/`expiresAt`
+    columns (migration `0020`), visibility-window filtering for learners in
+    `announcement.listByCourse` + the dashboard, scheduling/expiry DatePickers and
+    Scheduled/Expired tags in the teacher UI. Notifications go out immediately only
+    for announcements visible at creation (scheduled ones surface without a push).
 
 ## Housekeeping rules for future agents
 

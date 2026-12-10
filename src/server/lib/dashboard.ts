@@ -1,4 +1,16 @@
-import { and, desc, eq, gte, inArray, lte, max, or, sql } from "drizzle-orm";
+import {
+  and,
+  desc,
+  eq,
+  gt,
+  gte,
+  inArray,
+  isNull,
+  lte,
+  max,
+  or,
+  sql,
+} from "drizzle-orm";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
 import * as schema from "~/server/db/schema";
@@ -298,6 +310,9 @@ export async function getRecentAnnouncements(
   db: PostgresJsDatabase<typeof schema>,
   userId: string,
 ): Promise<AnnouncementItem[]> {
+  // Learners only see announcements inside their visibility window
+  // (scheduled/expired rows are hidden until they apply).
+  const now = new Date();
   return db
     .select({
       id: schema.announcements.id,
@@ -319,7 +334,19 @@ export async function getRecentAnnouncements(
         eq(schema.enrollments.userId, userId),
       ),
     )
-    .where(eq(schema.enrollments.status, "active"))
+    .where(
+      and(
+        eq(schema.enrollments.status, "active"),
+        or(
+          isNull(schema.announcements.scheduledAt),
+          lte(schema.announcements.scheduledAt, now),
+        ),
+        or(
+          isNull(schema.announcements.expiresAt),
+          gt(schema.announcements.expiresAt, now),
+        ),
+      ),
+    )
     .orderBy(desc(schema.announcements.createdAt))
     .limit(5);
 }

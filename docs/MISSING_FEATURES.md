@@ -13,7 +13,7 @@
 | **Gradebook export** (CSV/Excel of grades, insights) | Gradebook is view-only in-app. | S |
 | **Assignment/quiz plagiarism checks & proctoring** | Workshops accept free text; no similarity tooling, no browser lockdown for quizzes. | L |
 | **Course duplication / templates** | No "copy course" or template library — authors rebuild structure manually. | M |
-| **Announcement scheduling & expiry** | Announcements publish immediately; no `scheduledAt`/`expiresAt`. | S |
+| ~~**Announcement scheduling & expiry**~~ | ✅ Added 2026-12-10: `scheduledAt`/`expiresAt` on announcements (migration `0020`). Learners only see announcements inside the window; teachers/admins see and manage all. Notifications fire immediately only for announcements visible at creation. | S |
 | **Question versioning** | Quiz questions are edited in place; no revision history (wikis have it, questions don't). | M |
 | **Rubric export / printing** | Workshop rubrics exist only in-app. | S |
 

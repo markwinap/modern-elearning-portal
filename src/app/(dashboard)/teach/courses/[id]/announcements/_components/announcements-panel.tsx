@@ -6,15 +6,18 @@ import { useState } from "react";
 import {
   Button,
   Card,
+  DatePicker,
   Form,
   Input,
   Popconfirm,
   Skeleton,
   Space,
+  Tag,
   Typography,
   message,
   theme,
 } from "antd";
+import type { Dayjs } from "dayjs";
 import {
   PlusOutlined,
   DeleteOutlined,
@@ -26,6 +29,8 @@ interface Announcement {
   title: string;
   content: string;
   createdAt: Date;
+  scheduledAt: Date | null;
+  expiresAt: Date | null;
 }
 
 interface Props {
@@ -36,6 +41,8 @@ interface Props {
 interface FormValues {
   title: string;
   content: string;
+  scheduledAt?: Dayjs | null;
+  expiresAt?: Dayjs | null;
 }
 
 export function AnnouncementsPanel({ courseId, initialAnnouncements }: Props) {
@@ -52,13 +59,18 @@ export function AnnouncementsPanel({ courseId, initialAnnouncements }: Props) {
 
   const create = useMutation(
     trpc.announcement.create.mutationOptions({
-      onSuccess: () => {
+      onSuccess: (announcement) => {
         void queryClient.invalidateQueries({
           queryKey: trpc.announcement.listByCourse.queryKey({ courseId }),
         });
         form.resetFields();
         setShowForm(false);
-        messageApi.success("Announcement posted!");
+        const scheduled =
+          announcement.scheduledAt &&
+          new Date(announcement.scheduledAt) > new Date();
+        messageApi.success(
+          scheduled ? "Announcement scheduled!" : "Announcement posted!",
+        );
       },
       onError: (err) => messageApi.error(err.message),
     }),
@@ -100,7 +112,15 @@ export function AnnouncementsPanel({ courseId, initialAnnouncements }: Props) {
           <Form
             form={form}
             layout="vertical"
-            onFinish={(v) => create.mutate({ courseId, ...v })}
+            onFinish={(v) =>
+              create.mutate({
+                courseId,
+                title: v.title,
+                content: v.content,
+                scheduledAt: v.scheduledAt?.toDate(),
+                expiresAt: v.expiresAt?.toDate(),
+              })
+            }
           >
             <Form.Item name="title" label="Title" rules={[{ required: true }]}>
               <Input />
@@ -111,6 +131,15 @@ export function AnnouncementsPanel({ courseId, initialAnnouncements }: Props) {
               rules={[{ required: true }]}
             >
               <Input.TextArea rows={4} />
+            </Form.Item>
+            <Form.Item
+              name="scheduledAt"
+              label="Publish at (optional — leave empty to post now)"
+            >
+              <DatePicker showTime style={{ width: "100%" }} />
+            </Form.Item>
+            <Form.Item name="expiresAt" label="Expires at (optional)">
+              <DatePicker showTime style={{ width: "100%" }} />
             </Form.Item>
             <Form.Item style={{ marginBottom: 0 }}>
               <Space>
@@ -149,36 +178,58 @@ export function AnnouncementsPanel({ courseId, initialAnnouncements }: Props) {
             </div>
           </Card>
         ) : (
-          announcements.map((ann) => (
-            <Card
-              key={ann.id}
-              title={ann.title}
-              extra={
-                <Popconfirm
-                  title="Delete this announcement?"
-                  onConfirm={() => remove.mutate({ id: ann.id })}
-                  okText="Delete"
-                  okButtonProps={{ danger: true }}
-                >
-                  <Button
-                    type="text"
-                    danger
-                    size="small"
-                    icon={<DeleteOutlined />}
-                  />
-                </Popconfirm>
-              }
-            >
-              <Typography.Paragraph
-                style={{ whiteSpace: "pre-wrap", marginBottom: 4 }}
+          announcements.map((ann) => {
+            const now = Date.now();
+            const scheduledAt = ann.scheduledAt
+              ? new Date(ann.scheduledAt).getTime()
+              : null;
+            const expiresAt = ann.expiresAt
+              ? new Date(ann.expiresAt).getTime()
+              : null;
+            const isScheduled = scheduledAt !== null && scheduledAt > now;
+            const isExpired = expiresAt !== null && expiresAt <= now;
+            return (
+              <Card
+                key={ann.id}
+                title={
+                  <Space size="small" wrap>
+                    {ann.title}
+                    {isScheduled && <Tag color="gold">Scheduled</Tag>}
+                    {isExpired && <Tag>Expired</Tag>}
+                  </Space>
+                }
+                extra={
+                  <Popconfirm
+                    title="Delete this announcement?"
+                    onConfirm={() => remove.mutate({ id: ann.id })}
+                    okText="Delete"
+                    okButtonProps={{ danger: true }}
+                  >
+                    <Button
+                      type="text"
+                      danger
+                      size="small"
+                      icon={<DeleteOutlined />}
+                    />
+                  </Popconfirm>
+                }
               >
-                {ann.content}
-              </Typography.Paragraph>
-              <Typography.Text type="secondary" style={{ fontSize: 12 }}>
-                {new Date(ann.createdAt).toLocaleString()}
-              </Typography.Text>
-            </Card>
-          ))
+                <Typography.Paragraph
+                  style={{ whiteSpace: "pre-wrap", marginBottom: 4 }}
+                >
+                  {ann.content}
+                </Typography.Paragraph>
+                <Typography.Text type="secondary" style={{ fontSize: 12 }}>
+                  {isScheduled && scheduledAt !== null
+                    ? `Publishes ${new Date(scheduledAt).toLocaleString()}`
+                    : new Date(ann.createdAt).toLocaleString()}
+                  {expiresAt !== null && !isExpired
+                    ? ` · Expires ${new Date(expiresAt).toLocaleString()}`
+                    : ""}
+                </Typography.Text>
+              </Card>
+            );
+          })
         )}
       </Space>
     </>

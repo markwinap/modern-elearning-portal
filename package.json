@@ -46,6 +46,7 @@
     "@vercel/blob": "^2.9.0",
     "antd": "^6.4.3",
     "better-auth": "^1.7.30",
+    "dayjs": "^1.11.23",
     "drizzle-orm": "^0.45.4",
     "next": "^15.5.29",
     "postgres": "^3.4.4",

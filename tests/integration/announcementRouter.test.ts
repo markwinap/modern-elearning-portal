@@ -195,4 +195,89 @@ describe("announcementRouter integration", () => {
       .where(eq(announcements.id, created.id));
     expect(deleted).toBeUndefined();
   }, 30000);
+
+  it("hides scheduled and expired announcements from students but shows them to the teacher", async () => {
+    const teacher = await createTestUser({ role: "teacher" });
+    const student = await createTestUser({ role: "student" });
+    resourceIds.users.push(teacher.id, student.id);
+
+    const course = await createTestCourse(teacher.id);
+    resourceIds.courses.push(course.id);
+    await createTestEnrollment(student.id, course.id);
+
+    const now = Date.now();
+    await callerFor(teacher).announcement.create({
+      courseId: course.id,
+      title: "Visible now",
+      content: "No scheduling window.",
+    });
+    await callerFor(teacher).announcement.create({
+      courseId: course.id,
+      title: "Scheduled for later",
+      content: "Not visible yet.",
+      scheduledAt: new Date(now + 24 * 60 * 60 * 1000),
+    });
+    await callerFor(teacher).announcement.create({
+      courseId: course.id,
+      title: "Already expired",
+      content: "Window closed.",
+      expiresAt: new Date(now - 60 * 60 * 1000),
+    });
+
+    const studentRows = await callerFor(student).announcement.listByCourse({
+      courseId: course.id,
+    });
+    expect(studentRows.map((row) => row.title)).toEqual(["Visible now"]);
+
+    // The teacher manages the full list, including scheduled/expired rows.
+    const teacherRows = await callerFor(teacher).announcement.listByCourse({
+      courseId: course.id,
+    });
+    expect(teacherRows).toHaveLength(3);
+  }, 30000);
+
+  it("rejects scheduledAt after expiresAt", async () => {
+    const teacher = await createTestUser({ role: "teacher" });
+    resourceIds.users.push(teacher.id);
+
+    const course = await createTestCourse(teacher.id);
+    resourceIds.courses.push(course.id);
+
+    const now = Date.now();
+    await expectTrpcError(
+      callerFor(teacher).announcement.create({
+        courseId: course.id,
+        title: "Bad window",
+        content: "scheduledAt after expiresAt",
+        scheduledAt: new Date(now + 60 * 60 * 1000),
+        expiresAt: new Date(now),
+      }),
+      "BAD_REQUEST",
+    );
+  }, 30000);
+
+  it("does not notify enrolled students about future-scheduled announcements", async () => {
+    const teacher = await createTestUser({ role: "teacher" });
+    const student = await createTestUser({ role: "student" });
+    resourceIds.users.push(teacher.id, student.id);
+
+    const course = await createTestCourse(teacher.id);
+    resourceIds.courses.push(course.id);
+    await createTestEnrollment(student.id, course.id);
+
+    await callerFor(teacher).announcement.create({
+      courseId: course.id,
+      title: "Tomorrow's news",
+      content: "Should not trigger a notification yet.",
+      scheduledAt: new Date(Date.now() + 24 * 60 * 60 * 1000),
+    });
+
+    const studentNotifications = await db
+      .select()
+      .from(notifications)
+      .where(eq(notifications.userId, student.id));
+    expect(
+      studentNotifications.some((n) => n.type === "announcement_posted"),
+    ).toBe(false);
+  }, 30000);
 });
