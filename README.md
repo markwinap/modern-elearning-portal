@@ -140,7 +140,7 @@ See [`.env.example`](.env.example) for the full list. Required variables:
 
 - `DATABASE_URL` — PostgreSQL connection string
 - `BETTER_AUTH_SECRET` — secret for better-auth token signing
-- `CRON_SECRET` — authorizes `/api/cron/digest`; required in every environment (the route fails closed when unset)
+- `CRON_SECRET` — authorizes `/api/cron/digest`; required in every environment (the route fails closed when unset). On Vercel, the `vercel.json` cron entry calls the route daily at 13:00 UTC and Vercel injects the `Authorization: Bearer` header from the project's `CRON_SECRET`; off-Vercel deployments need an equivalent external scheduler
 
 Common optional variables:
 

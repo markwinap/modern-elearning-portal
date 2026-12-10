@@ -121,8 +121,10 @@ their own courses; admins bypass.
 
 ## 9. Digest cron (operational)
 
-External scheduler → `GET /api/cron/digest` with `CRON_SECRET` (fails closed without it) →
-emails digest via Resend, logs to `email_log`. Nothing in-repo schedules it (see TECH_DEBT §7).
+Vercel Cron (`vercel.json`, daily 13:00 UTC) → `GET /api/cron/digest` with
+`Authorization: Bearer $CRON_SECRET` (Vercel injects it when the project env has `CRON_SECRET`;
+the route fails closed without it) → emails digest via Resend, logs to `email_log`. Off-Vercel
+deployments need an equivalent external scheduler.
 
 ## 10. Offline / mobile
 

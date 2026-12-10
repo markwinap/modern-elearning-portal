@@ -20,6 +20,11 @@ logical commits (see `git log`), grouped as:
 | Lint off `next lint` | `package.json` (`eslint .`), `eslint.config.js` (ignore `next-env.d.ts`, drizzle rules off for `tests/**`), `prettier.config.js`, `e2e/security.spec.ts`, 3 test files (unused `beforeAll`) |
 | Docs | `docs/TECH_DEBT.md`, `docs/SUGGESTIONS.md`, `docs/PENDING_ITEMS.md`, `README.md`, `AGENTS.md` |
 
+Later 2026-12-10 batches (also committed, unpushed): router integration tests (7 files, 55 tests,
+`tests/integration/caller.ts`), coverage thresholds 55/40/50/55, `e2e/security-flows.spec.ts` +
+`seed-e2e.ts` access-key/student fixtures, ESLint ignores for generated output, and the
+`vercel.json` digest cron. Suite state: **175/175** unit+integration, **42/42** e2e.
+
 The 2026-12-09 change groups (now committed) are summarized in git history; the representative
 files were: `src/server/api/ownership.ts` (new), touched routers, `src/server/api/trpc.ts`,
 rate-limit/search libs, `src/server/db/index.ts`, cron/upload routes, `.env.example`, the new
@@ -89,10 +94,22 @@ As of 2026-12-09 (post-upgrade, post-format):
       (`--audit-level=moderate`) + `.github/dependabot.yml` (npm + github-actions, weekly).
 - [x] **antd `Space` deprecation** (TECH_DEBT §8) — **done 2026-12-10**: `direction` → `orientation`.
 - [ ] **Rotate the GitHub PAT** used for the push (it was shared in chat history).
-- [ ] **Integration-test the remaining routers** (TECH_DEBT §5 / SUGGESTIONS #7) — start with the
-      security-touched ones (workshop, wiki, message, file, announcement, gradebook, certificate).
-- [ ] **Raise coverage thresholds** from the decorative 1% (TECH_DEBT §5 / SUGGESTIONS #8).
-- [ ] **Push the 2026-12-10 commits** (7 local commits ahead of origin — needs a GitHub PAT).
+- [x] **Integration-test the remaining routers** (TECH_DEBT §5 / SUGGESTIONS #7) — **done
+      2026-12-10**: announcement, message, file, wiki, certificate, workshop, gradebook test
+      files (54 tests) + a search scope-isolation test; shared `tests/integration/caller.ts`
+      helper. Still uncovered (TECH_DEBT §5): user, audit, category, skill, learningPath,
+      dashboard, section, settings, activity, enrollment, notification, lesson, page, progress,
+      questionBank, textMedia, url.
+- [x] **Raise coverage thresholds** (TECH_DEBT §5 / SUGGESTIONS #8) — **done 2026-12-10**:
+      55% statements / 40% branches / 50% functions / 55% lines (measured 61.2 / 46.2 / 56.0 /
+      62.5); ratchet up as coverage grows.
+- [x] **E2E for security-critical flows** (SUGGESTIONS #9) — **done 2026-12-10**:
+      `e2e/security-flows.spec.ts` (enrollment gates, ownership, certificate revocation);
+      `seed-e2e.ts` seeds an access-key course + `studentId`.
+- [x] **Schedule the digest cron** (TECH_DEBT §7 / SUGGESTIONS #14) — **done 2026-12-10**:
+      `vercel.json` Vercel Cron entry, daily 13:00 UTC.
+- [ ] **Push the 2026-12-10 commits** (19 local commits ahead of origin, `3f43e54`–`16417a6` +
+      the cron commit — needs a GitHub PAT; no credential helper / `gh` / token available).
 - [ ] Rotate the Open WebUI token noted in `.env.example` (historical leak, flagged there).
 
 ## 5. Environment & gotchas (read before debugging)
@@ -121,7 +138,8 @@ As of 2026-12-09 (post-upgrade, post-format):
 - **Overrides**: `pnpm.overrides` uses single-level `parent>child` selectors only (3-level chains
   error with `ERR_PNPM_INVALID_SELECTOR`). Overrides do NOT apply to auto-installed peer deps —
   that's why `vite` is a direct devDependency.
-- **Coverage** thresholds are 1% (decorative); `tests/integration/` needs a real DB.
+- **Coverage** thresholds are 55/40/50/55 (statements/branches/functions/lines; baseline measured
+  61.2 / 46.2 / 56.0 / 62.5); `tests/integration/` needs a real DB.
 
 ## 6. Quick commands
 

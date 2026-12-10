@@ -174,7 +174,8 @@ discussion/wiki branches to the caller's own content unless they are an admin.
   `ip:unknown` bucket. Limits: public 60/min, protected 120/min, strict 10/min, quizAttempt
   20/min, adminMutation 30/min.
 - **Cron** (`/api/cron/digest`): requires `CRON_SECRET` in **every** environment (fails closed,
-  500 when unset). No internal scheduler — an external cron (e.g. Vercel Cron) must call it.
+  500 when unset). Scheduled by `vercel.json` (Vercel Cron, daily 13:00 UTC — Vercel injects the
+  `Bearer $CRON_SECRET` header); off-Vercel deployments need an external scheduler.
 - **Uploads** (`/api/upload/cover-image`): 5 MB cap, generic error messages, Vercel Blob.
 - **Audit log**: security-relevant mutations write to `audit_log` (`src/server/lib/audit.ts`),
   surfaced in `/admin/security` via `auditRouter`.

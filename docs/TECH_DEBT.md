@@ -5,8 +5,8 @@
 > [PENDING_ITEMS.md](PENDING_ITEMS.md).
 >
 > **2026-12-10 progress:** §2 (migration re-baseline), §3 (legacy scripts), §4 (`next lint`),
-> §5 (test coverage), §8 (antd `Space`), and §15 (CI security gate) are **resolved**. §1 is
-> decided (accept-and-document for dev). Remaining open: §6–§7, §9–§14.
+> §5 (test coverage), §7 (digest cron schedule), §8 (antd `Space`), and §15 (CI security gate) are
+> **resolved**. §1 is decided (accept-and-document for dev). Remaining open: §6, §9–§14.
 
 ## 1. `db:push` churns truncated FK names on every run ⚠️ (dev-only — decided 2026-12-10)
 
@@ -140,14 +140,14 @@ deployments (or serverless cold starts) get per-instance limits, and the store r
 **Remedy.** Back it with Redis/Upstash when deploying multi-instance; the interface
 (`check(key, max, window)`) is already isolated for that swap.
 
-## 7. Cron has no internal scheduler
+## 7. Cron has no internal scheduler — ✅ RESOLVED (2026-12-10)
 
-**Problem.** `/api/cron/digest` requires `CRON_SECRET` (fails closed everywhere) but nothing
-calls it on a schedule. Digest emails only go out if an external scheduler (e.g. Vercel Cron)
-hits the route.
-
-**Remedy.** Add a `vercel.json` cron entry (or document the external scheduler requirement in the
-deploy runbook). Keep `CRON_SECRET` in env; the route already validates it.
+> **Resolved:** `vercel.json` now declares a Vercel Cron entry (`/api/cron/digest`, daily at
+> 13:00 UTC). Vercel injects `Authorization: Bearer $CRON_SECRET` automatically when the project
+> has `CRON_SECRET` set — matching the route's check exactly. Daily cadence is sufficient: the
+> route's due-user query pre-filters on `lastDigestSentAt <= now() - 1 day`, and weekly-frequency
+> users are throttled by the 7-day threshold in `getUsersDueForDigest`. Outside Vercel, an
+> external scheduler with the same header is required (documented in README).
 
 ## 8. antd deprecation warnings — ✅ RESOLVED (2026-12-10)
 

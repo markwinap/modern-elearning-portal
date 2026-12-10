@@ -55,8 +55,9 @@
     data in real deployments).
 13. **Observability**: Sentry (or OpenTelemetry) + structured server logging; keep the tRPC
     timing middleware but emit metrics.
-14. **Schedule the digest cron** via `vercel.json` (or document the external scheduler) —
-    TECH_DEBT §7.
+14. ✅ **Schedule the digest cron** — **done 2026-12-10**: `vercel.json` cron entry
+    (`/api/cron/digest`, daily 13:00 UTC); Vercel injects the `Bearer $CRON_SECRET` header the
+    route validates. TECH_DEBT §7 resolved.
 15. **Redis-backed rate limiter** when moving beyond a single instance — TECH_DEBT §6.
 
 ## Priority 4 — product features (pick per roadmap)
