@@ -124,7 +124,7 @@ export function AdminGamificationPanel({ initialConfig }: Props) {
         <Row gutter={[16, 16]}>
           <Col xs={24} lg={12}>
             <Card title="Point Values" variant="outlined">
-              <Space direction="vertical" style={{ display: "flex" }}>
+              <Space orientation="vertical" style={{ display: "flex" }}>
                 <Form.Item
                   label="Activity Completed"
                   name="activityCompletedPoints"

@@ -128,7 +128,7 @@ function SearchPageContent() {
     <div>
       <PageHeader title="Search" marginBottom={24} />
 
-      <Space direction="vertical" size="middle" style={{ display: "flex" }}>
+      <Space orientation="vertical" size="middle" style={{ display: "flex" }}>
         <Input
           size="large"
           placeholder="Search courses, activities, discussions and wikis"
@@ -212,7 +212,7 @@ function SearchPageContent() {
           </Typography.Text>
 
           {data.results.length > 0 && (
-            <Space direction="vertical" style={{ display: "flex" }}>
+            <Space orientation="vertical" style={{ display: "flex" }}>
               {data.results.map((result: SearchResult) => (
                 <Card
                   key={`${result.type}-${result.id}-${result.url}`}

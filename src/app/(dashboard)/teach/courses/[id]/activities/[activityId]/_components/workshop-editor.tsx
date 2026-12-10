@@ -313,7 +313,7 @@ export function WorkshopEditor({ activityId }: Props) {
   return (
     <>
       {contextHolder}
-      <Space direction="vertical" style={{ width: "100%" }} size="large">
+      <Space orientation="vertical" style={{ width: "100%" }} size="large">
         <Card
           title={<Typography.Text strong>Workshop Settings</Typography.Text>}
         >
@@ -522,7 +522,7 @@ export function WorkshopEditor({ activityId }: Props) {
         width={720}
       >
         {selectedSubmission && (
-          <Space direction="vertical" style={{ width: "100%" }} size="large">
+          <Space orientation="vertical" style={{ width: "100%" }} size="large">
             <Card title="Submission content">
               <MarkdownPreview source={selectedSubmission.content} />
             </Card>
@@ -553,7 +553,7 @@ export function WorkshopEditor({ activityId }: Props) {
         width={720}
       >
         {selectedSubmission && (
-          <Space direction="vertical" style={{ width: "100%" }} size="large">
+          <Space orientation="vertical" style={{ width: "100%" }} size="large">
             <MarkdownPreview source={selectedSubmission.content} />
             <Typography.Text type="secondary">
               Submitted{" "}

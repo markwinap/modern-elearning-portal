@@ -160,7 +160,7 @@ export function WorkshopViewer({ activityId, isCompleted, onComplete }: Props) {
     <>
       {contextHolder}
       <Card>
-        <Space direction="vertical" style={{ width: "100%" }} size="large">
+        <Space orientation="vertical" style={{ width: "100%" }} size="large">
           <Space wrap>
             <Tag color="blue">Phase: {workshop?.phase ?? "setup"}</Tag>
             {workshop?.submissionDeadline && (
@@ -184,7 +184,7 @@ export function WorkshopViewer({ activityId, isCompleted, onComplete }: Props) {
 
           {workshop?.phase === "submission" && canSubmit && (
             <Card title="Submit your work">
-              <Space direction="vertical" style={{ width: "100%" }}>
+              <Space orientation="vertical" style={{ width: "100%" }}>
                 <MarkdownEditor markdown={content} onChange={setContent} />
                 <Button
                   type="primary"
@@ -277,7 +277,7 @@ export function WorkshopViewer({ activityId, isCompleted, onComplete }: Props) {
         width={720}
       >
         {selectedPeer && (
-          <Space direction="vertical" style={{ width: "100%" }} size="large">
+          <Space orientation="vertical" style={{ width: "100%" }} size="large">
             <Card title="Submission content">
               <MarkdownPreview source={selectedPeer.content} />
             </Card>

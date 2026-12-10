@@ -33,7 +33,7 @@ export default function MyLearningPathsPage() {
             dataSource={myPaths}
             renderItem={(path) => (
               <List.Item>
-                <Space direction="vertical" style={{ width: "100%" }}>
+                <Space orientation="vertical" style={{ width: "100%" }}>
                   <Typography.Text strong>{path.title}</Typography.Text>
                   <Progress percent={path.progressPct} />
                   {path.completedAt && <Tag color="green">Completed</Tag>}

@@ -128,7 +128,7 @@ export function WikiEditor({ activityId }: Props) {
           </Button>
         }
       >
-        <Space direction="vertical" style={{ width: "100%" }} size="large">
+        <Space orientation="vertical" style={{ width: "100%" }} size="large">
           <List
             dataSource={pages}
             locale={{ emptyText: "No wiki pages yet." }}
@@ -202,7 +202,7 @@ export function WikiEditor({ activityId }: Props) {
               </Space>
             }
           >
-            <Space direction="vertical" style={{ width: "100%" }}>
+            <Space orientation="vertical" style={{ width: "100%" }}>
               <Input
                 placeholder="Page title"
                 value={title}

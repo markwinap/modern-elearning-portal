@@ -11,7 +11,7 @@ interface Props {
 export function StreakWidget({ currentStreak, longestStreak }: Props) {
   return (
     <Card>
-      <Space direction="vertical" style={{ display: "flex" }}>
+      <Space orientation="vertical" style={{ display: "flex" }}>
         <Statistic
           title="Current Streak"
           value={currentStreak}

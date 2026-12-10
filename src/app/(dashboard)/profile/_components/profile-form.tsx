@@ -98,7 +98,7 @@ function NotificationPreferencesSection() {
   return (
     <>
       <Typography.Title level={5}>Email Notifications</Typography.Title>
-      <Space direction="vertical" style={{ width: "100%" }}>
+      <Space orientation="vertical" style={{ width: "100%" }}>
         <div>
           <Switch
             checked={emailEnabled}
