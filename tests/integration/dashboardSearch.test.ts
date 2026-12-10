@@ -1,6 +1,6 @@
 // @vitest-environment node
 
-import { beforeAll, afterAll, describe, expect, it } from "vitest";
+import { afterAll, describe, expect, it } from "vitest";
 
 import { appRouter } from "~/server/api/root";
 import { createCallerFactory } from "~/server/api/trpc";

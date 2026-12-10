@@ -1,7 +1,7 @@
 import { existsSync, readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 interface Fixture {
   courseId: number;
@@ -26,7 +26,7 @@ interface TrpcListQuestionsResponse {
 
 /** Calls the quiz.listQuestions tRPC query from the browser with the session cookie. */
 async function fetchQuestions(
-  page: import("@playwright/test").Page,
+  page: Page,
   activityId: number,
 ): Promise<TrpcListQuestionsResponse> {
   return page.evaluate(async (id: number) => {
