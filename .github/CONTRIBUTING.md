@@ -36,8 +36,8 @@ pnpm audit            # must stay at 0 known vulnerabilities
 
 - Upgrades must keep `pnpm audit` at 0. If a transitive is stuck, pin it via `pnpm.overrides`
   (see `package.json` and `docs/ARCHITECTURE.md` §7).
-- After better-auth upgrades, diff its expected schema against `src/server/db/schema.ts`
-  (`docs/TECH_DEBT.md` §12).
+- After better-auth upgrades, diff its expected schema against the better-auth tables in
+  `src/server/db/schema/auth.ts` (`docs/TECH_DEBT.md` §12).
 - Never re-add `tablesFilter` to `drizzle.config.ts` (`docs/TECH_DEBT.md` §1).
 
 ## Commit style

@@ -138,6 +138,11 @@ As of 2026-12-09 (post-upgrade, post-format):
       orphan courses + 3 orphan 2FA accounts found in the test DB.
 - [x] **DRM_PLAN.md status banner** (TECH_DEBT §13) — **done 2026-12-10**: banner marks
       it as an aspirational proposal (not implemented); current behavior documented inline.
+- [x] **Split schema.ts** (TECH_DEBT §10) — **done 2026-12-10**: domain files under
+      `src/server/db/schema/` (primitives, auth, catalog, content, learning, grades,
+      communication, gamification, relations); `schema.ts` kept as a re-export barrel so all
+      consumer imports + drizzle.config.ts unchanged. `db:generate` no-drift, typecheck/lint/
+      175 tests green. Docs (AGENTS.md, prompts, CONTRIBUTING, drizzle.config note) updated.
 - [ ] **Push the 2026-12-10 commits** (25 local commits ahead of origin, `3f43e54`–`48ec6d8` +
       the 2FA + Sentry + reset commits — needs a GitHub PAT; no credential helper / `gh` /
       token available).

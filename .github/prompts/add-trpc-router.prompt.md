@@ -8,7 +8,11 @@ Follow these steps in order:
 
 ## Step 1 — Drizzle Schema
 
-Add the table definition to `src/server/db/schema.ts` using the `createTable` factory (applies the `pg-drizzle_` prefix):
+Add the table definition to the matching domain file under `src/server/db/schema/`
+(`auth.ts`, `catalog.ts`, `content.ts`, `learning.ts`, `grades.ts`, `communication.ts`,
+`gamification.ts`) using the `createTable` factory (applies the `pg-drizzle_` prefix).
+`schema.ts` is a re-export barrel — consumers and drizzle-kit pick new tables up
+automatically, so don't edit the barrel:
 
 - Integer identity primary key: `d.integer().primaryKey().generatedByDefaultAsIdentity()`
 - Appropriate columns with correct pg types and constraints

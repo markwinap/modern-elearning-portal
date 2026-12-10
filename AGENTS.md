@@ -18,7 +18,7 @@ This is a **full-stack TypeScript** application built with:
 3. **Ant Design requires `"use client"`.** All antd components must be inside Client Components. Never render antd in a Server Component directly.
 4. **tRPC v11 in Server Components** — call procedures directly via `await api.router.procedure()`. Use `useQuery`/`useMutation` hooks only in Client Components.
 5. **No REST routes** — all data fetching goes through tRPC procedures, not Next.js route handlers (except for better-auth `/api/auth/[...all]` and file uploads).
-6. **Drizzle over raw SQL** — always use the Drizzle query builder. The committed migration chain in `drizzle/` (`0000`–`0018`) is in sync with `schema.ts` and validated against a fresh database by CI. Use `pnpm db:migrate` to provision a **fresh** database (the production deploy path); use `pnpm db:push` for day-to-day schema iteration on an existing dev DB. After editing `schema.ts`, run `pnpm db:generate` and commit the migration — a CI job fails on any drift. This project uses **pnpm** — never `npm`/`npx`.
+6. **Drizzle over raw SQL** — always use the Drizzle query builder. The committed migration chain in `drizzle/` (`0000`–`0019`) is in sync with the schema and validated against a fresh database by CI. Use `pnpm db:migrate` to provision a **fresh** database (the production deploy path); use `pnpm db:push` for day-to-day schema iteration on an existing dev DB. After editing the schema (domain files under `src/server/db/schema/`, re-exported by `schema.ts`), run `pnpm db:generate` and commit the migration — a CI job fails on any drift. This project uses **pnpm** — never `npm`/`npx`.
 7. **Zod everywhere** — validate all inputs at tRPC procedure boundaries with Zod schemas. Share schemas between client and server. Note: this repo runs **Zod v4** — `z.record(key, value)` two-arg form, `z.flattenError(error.cause)`; legacy APIs like `error.issues` do not exist.
 
 ## Project Folder Structure
@@ -53,7 +53,8 @@ src/
 │   │   └── client.ts             # authClient (createAuthClient)
 │   ├── db/
 │   │   ├── index.ts              # Drizzle client (prefers TEST_DATABASE_URL outside production)
-│   │   └── schema.ts             # Database schema (~1,900 lines; single source of truth)
+│   │   ├── schema.ts             # Schema barrel — re-exports schema/ (split by domain, TECH_DEBT §10)
+│   │   └── schema/               # Domain files: auth, catalog, content, learning, grades, communication, gamification, relations
 │   ├── lib/                      # Server helpers (rate-limit, search, …)
 │   └── api/
 │       ├── trpc.ts               # tRPC init + context + procedure/middleware definitions

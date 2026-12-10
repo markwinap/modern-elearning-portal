@@ -7,7 +7,7 @@ Plan and execute the schema change: **[CHANGE_DESCRIPTION]**
 ## Pre-flight Checklist
 
 - [ ] Back up the database (or confirm this is development)
-- [ ] Review current schema in `src/server/db/schema.ts`
+- [ ] Review current schema under `src/server/db/schema/` (barrel: `schema.ts`)
 - [ ] Identify all tRPC procedures that query affected tables
 - [ ] Identify all TypeScript interfaces that need updating
 
@@ -15,7 +15,7 @@ Plan and execute the schema change: **[CHANGE_DESCRIPTION]**
 
 ### Adding a new table
 
-1. Define table in `schema.ts` with all columns, indexes, and foreign keys
+1. Define table in the matching `src/server/db/schema/<domain>.ts` file with all columns, indexes, and foreign keys
 2. Export `$inferSelect` and `$inferInsert` types
 3. Run `pnpm db:generate` to create migration file
 4. Review generated SQL in `drizzle/` directory
@@ -55,6 +55,6 @@ pnpm db:migrate
 
 - [ ] Update all affected tRPC routers to use new columns/tables
 - [ ] Update the co-located Zod schemas in those routers
-- [ ] Update TypeScript type exports from schema.ts
+- [ ] Update TypeScript type exports from the schema barrel/domain file
 - [ ] Run `pnpm typecheck` to verify type safety
 - [ ] Open Drizzle Studio to verify data: `pnpm db:studio`

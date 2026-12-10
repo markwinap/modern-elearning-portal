@@ -179,12 +179,21 @@ dependency may genuinely need its postinstall.
 **Remedy.** If a build breaks, add the package to `pnpm.onlyBuiltDependencies` in `package.json`
 (or run `pnpm approve-builds`). Track it rather than pre-emptively approving everything.
 
-## 10. Schema file size
+## 10. Schema file size — ✅ RESOLVED (2026-12-10)
 
-**Problem.** `src/server/db/schema.ts` is ~1,900 lines / 64 declarations. It works, but it is the
+> **Resolved:** `schema.ts` (~1,900 lines) split into domain files under
+> `src/server/db/schema/`: `primitives.ts` (table factory + tsvector), `auth.ts`
+> (better-auth tables), `catalog.ts`, `content.ts`, `learning.ts`, `grades.ts`,
+> `communication.ts`, `gamification.ts`, and `relations.ts` (all `relations()`
+> config, so domain files stay free of cross-imports except lazy FK callbacks).
+> `schema.ts` remains as a re-export barrel, so every consumer import and
+> `drizzle.config.ts` are unchanged. `pnpm db:generate` reports no drift;
+> typecheck/lint/175 tests green.
+
+**Problem (historical).** `src/server/db/schema.ts` is ~1,900 lines / 64 declarations. It works, but it is the
 single most-edited file and a merge-conflict magnet.
 
-**Remedy (optional).** Split into `schema/auth.ts`, `schema/catalog.ts`, `schema/content.ts`, …
+**Remedy (historical, optional).** Split into `schema/auth.ts`, `schema/catalog.ts`, `schema/content.ts`, …
 re-exported from `schema.ts`. Only do this with a green test suite; Drizzle relations span files
 and imports must be careful.
 

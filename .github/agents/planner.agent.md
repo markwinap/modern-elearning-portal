@@ -29,7 +29,7 @@ You are a senior full-stack architect planning a feature for a T3 Stack applicat
 
 2. **Analyze the existing codebase** — search for:
    - Related existing routers in `src/server/api/routers/`
-   - Related DB tables in `src/server/db/schema.ts`
+   - Related DB tables in `src/server/db/schema/` (domain files, re-exported by `schema.ts`)
    - Existing UI patterns in `src/components/`
    - Auth requirements based on the feature
 
@@ -43,7 +43,7 @@ You are a senior full-stack architect planning a feature for a T3 Stack applicat
 
 Brief description of what's being built and why.
 
-### Database Changes (`src/server/db/schema.ts`)
+### Database Changes (`src/server/db/schema/`)
 
 - New tables with column descriptions
 - New indexes
@@ -79,7 +79,7 @@ For each procedure:
 
 Ordered list of files to create/modify:
 
-- [ ] `src/server/db/schema.ts` — add X table (then `pnpm db:generate && pnpm db:push`)
+- [ ] `src/server/db/schema/<domain>.ts` — add X table (then `pnpm db:generate && pnpm db:push`)
 - [ ] `src/server/api/routers/xRouter.ts` — create router with co-located Zod input schemas
 - [ ] `src/server/api/root.ts` — register router
 - [ ] `src/app/X/page.tsx` — create page
