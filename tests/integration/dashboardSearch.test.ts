@@ -15,6 +15,7 @@ import {
   deleteTestUsers,
 } from "../factories";
 import { createTestSession } from "../helpers";
+import { callerFor } from "./caller";
 
 const createCaller = createCallerFactory(appRouter);
 
@@ -166,4 +167,53 @@ describe("dashboard and search integration", () => {
       true,
     );
   });
+
+  it("scopes discussion and wiki results to enrolled courses", async () => {
+    const teacher = await createTestUser({ role: "teacher" });
+    const member = await createTestUser({ role: "student" });
+    const outsider = await createTestUser({ role: "student" });
+    resourceIds.users.push(teacher.id, member.id, outsider.id);
+
+    const course = await createTestCourse(teacher.id, {
+      title: "Secret Project Course",
+      description: "Contains private discussions.",
+    });
+    resourceIds.courses.push(course.id);
+    await createTestEnrollment(member.id, course.id, "active");
+
+    const section = await createTestSection(course.id);
+    const wikiActivity = await createTestActivity(section.id, "page");
+
+    // Unique token so this test's content never collides with other tests.
+    const token = `zsearchtoken${Date.now()}`;
+    await callerFor(teacher).message.createThread({
+      courseId: course.id,
+      subject: `Private ${token} thread`,
+    });
+    await callerFor(teacher).wiki.upsertPage({
+      activityId: wikiActivity.id,
+      title: `Secrets ${token}`,
+      content: "Internal only.",
+    });
+
+    // The enrolled member sees the discussion and wiki results.
+    const memberResults = await callerFor(member).search.search({
+      query: token,
+      page: 1,
+      limit: 20,
+    });
+    expect(memberResults.results.some((r) => r.type === "discussion")).toBe(
+      true,
+    );
+    expect(memberResults.results.some((r) => r.type === "wiki")).toBe(true);
+
+    // The outsider sees neither, even though the course is published.
+    const outsiderResults = await callerFor(outsider).search.search({
+      query: token,
+      types: ["discussion", "wiki"],
+      page: 1,
+      limit: 20,
+    });
+    expect(outsiderResults.results).toHaveLength(0);
+  }, 30000);
 });
