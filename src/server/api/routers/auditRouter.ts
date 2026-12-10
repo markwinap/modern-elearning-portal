@@ -43,6 +43,7 @@ export const auditRouter = createTRPCRouter({
         .select({
           id: auditLogs.id,
           action: auditLogs.action,
+          actorId: auditLogs.actorId,
           resourceType: auditLogs.resourceType,
           resourceId: auditLogs.resourceId,
           metadata: auditLogs.metadata,

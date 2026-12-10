@@ -108,6 +108,13 @@ As of 2026-12-09 (post-upgrade, post-format):
       `seed-e2e.ts` seeds an access-key course + `studentId`.
 - [x] **Schedule the digest cron** (TECH_DEBT §7 / SUGGESTIONS #14) — **done 2026-12-10**:
       `vercel.json` Vercel Cron entry, daily 13:00 UTC.
+- [x] **Wire admin impersonation + audit logging** (SUGGESTIONS #11 / MISSING_FEATURES §3) —
+      **done 2026-12-10**: users-table impersonate button (non-admin targets), dashboard
+      stop-impersonation banner, `databaseHooks` audit trail (`admin.impersonate` /
+      `admin.stop_impersonate`), `adminClient()` plugin, `audit.list` now returns `actorId`,
+      `e2e/admin/impersonation.spec.ts` (5 tests: happy path + banner UI, audit rows,
+      non-admin FORBIDDEN, admin-target FORBIDDEN, NOT_FOUND). Also fixed the antd
+      `Alert message` → `title` deprecation (8 occurrences).
 - [ ] **Push the 2026-12-10 commits** (19 local commits ahead of origin, `3f43e54`–`16417a6` +
       the cron commit — needs a GitHub PAT; no credential helper / `gh` / token available).
 - [ ] Rotate the Open WebUI token noted in `.env.example` (historical leak, flagged there).

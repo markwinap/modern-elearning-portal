@@ -5,6 +5,7 @@ import { admin } from "better-auth/plugins";
 import { env } from "~/env";
 import { db } from "~/server/db";
 import { account, session, user, verification } from "~/server/db/schema";
+import { logAuditEvent } from "~/server/lib/audit";
 import { sendEmail } from "~/server/lib/email";
 import {
   renderPasswordResetEmail,
@@ -21,6 +22,43 @@ interface EmailCallbackPayload {
   token?: string;
 }
 
+interface SessionRowForAudit {
+  id: string;
+  userId: string;
+  impersonatedBy?: unknown;
+}
+
+/**
+ * Audit trail for admin impersonation (SUGGESTIONS #11). The better-auth admin
+ * plugin creates sessions with `impersonatedBy` set while an admin impersonates
+ * a user, and deletes them when the impersonation ends; these database hooks
+ * turn both into `audit_log` entries. Audit failures are logged but never block
+ * the auth flow — a missing audit row must not lock an admin out of session
+ * management (or a user out of logging out).
+ */
+async function auditImpersonationSession(
+  action: string,
+  sessionRow: SessionRowForAudit,
+  headers?: Headers,
+): Promise<void> {
+  const { impersonatedBy } = sessionRow;
+  if (typeof impersonatedBy !== "string") return;
+  try {
+    await logAuditEvent(
+      { session: null, headers: headers ?? new Headers() },
+      {
+        action,
+        actorId: impersonatedBy,
+        resourceType: "user",
+        resourceId: sessionRow.userId,
+        metadata: { sessionId: sessionRow.id },
+      },
+    );
+  } catch (error) {
+    console.error(`Failed to write audit event "${action}"`, error);
+  }
+}
+
 export const auth = betterAuth({
   baseURL: env.NEXT_PUBLIC_APP_URL,
   secret: env.BETTER_AUTH_SECRET,
@@ -29,6 +67,28 @@ export const auth = betterAuth({
     schema: { user, session, account, verification },
   }),
   plugins: [admin({ defaultRole: "student" })],
+  databaseHooks: {
+    session: {
+      create: {
+        // Fires on every session creation; only impersonation sessions carry
+        // `impersonatedBy`, so ordinary sign-ins are a cheap no-op.
+        after: async (sessionRow, context) => {
+          await auditImpersonationSession(
+            "admin.impersonate",
+            sessionRow,
+            context?.headers,
+          );
+        },
+      },
+      delete: {
+        // Fires on every session deletion (logout, stop-impersonating, ban,
+        // password change); only impersonation sessions are audit-logged.
+        after: async (sessionRow) => {
+          await auditImpersonationSession("admin.stop_impersonate", sessionRow);
+        },
+      },
+    },
+  },
   emailAndPassword: {
     enabled: true,
     sendVerificationEmail: async ({ user, url }: EmailCallbackPayload) => {

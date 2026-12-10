@@ -11,6 +11,7 @@ import {
   Modal,
   Popconfirm,
   Select,
+  Space,
   Tag,
   Typography,
   message,
@@ -18,7 +19,12 @@ import {
 import type { ColumnsType } from "antd/es/table";
 
 import { EntityTable } from "~/components/ui/entity-table";
-import { StopOutlined, CheckCircleOutlined } from "@ant-design/icons";
+import {
+  StopOutlined,
+  CheckCircleOutlined,
+  UserOutlined,
+} from "@ant-design/icons";
+import { authClient } from "~/server/better-auth/client";
 
 interface User {
   id: string;
@@ -82,6 +88,22 @@ export function UsersTable({ users: initialUsers }: Props) {
     }),
   );
 
+  // Admin impersonation (better-auth admin plugin). The endpoint swaps the
+  // session cookie to the target user's session; the action is audit-logged
+  // server-side via database hooks (see src/server/better-auth/config.ts).
+  const impersonate = useMutation({
+    mutationFn: async (userId: string) => {
+      const { error } = await authClient.admin.impersonateUser({ userId });
+      if (error) throw new Error(error.message ?? "Impersonation failed");
+    },
+    onSuccess: () => {
+      // Full navigation: the cookie now belongs to the target user, so every
+      // server component must re-render with the new session.
+      window.location.assign("/dashboard");
+    },
+    onError: (err) => messageApi.error(err.message),
+  });
+
   const columns: ColumnsType<User> = [
     {
       title: "User",
@@ -131,31 +153,50 @@ export function UsersTable({ users: initialUsers }: Props) {
     {
       title: "Actions",
       key: "actions",
-      width: 120,
-      render: (_: unknown, u: User) =>
-        u.banned ? (
-          <Popconfirm
-            title="Unban this user?"
-            onConfirm={() => unbanUser.mutate({ userId: u.id })}
-          >
+      width: 220,
+      render: (_: unknown, u: User) => (
+        <Space size="small">
+          {u.banned ? (
+            <Popconfirm
+              title="Unban this user?"
+              onConfirm={() => unbanUser.mutate({ userId: u.id })}
+            >
+              <Button
+                size="small"
+                icon={<CheckCircleOutlined />}
+                loading={unbanUser.isPending}
+              >
+                Unban
+              </Button>
+            </Popconfirm>
+          ) : (
             <Button
               size="small"
-              icon={<CheckCircleOutlined />}
-              loading={unbanUser.isPending}
+              danger
+              icon={<StopOutlined />}
+              onClick={() => setBanTarget(u)}
             >
-              Unban
+              Ban
             </Button>
-          </Popconfirm>
-        ) : (
-          <Button
-            size="small"
-            danger
-            icon={<StopOutlined />}
-            onClick={() => setBanTarget(u)}
-          >
-            Ban
-          </Button>
-        ),
+          )}
+          {/* The admin plugin forbids impersonating admins (adminRoles). */}
+          {(u.role ?? "student") !== "admin" && (
+            <Popconfirm
+              title={`Impersonate ${u.name}?`}
+              description="You will act as this user until you stop impersonating. The action is audit-logged."
+              onConfirm={() => impersonate.mutate(u.id)}
+            >
+              <Button
+                size="small"
+                icon={<UserOutlined />}
+                loading={impersonate.isPending}
+              >
+                Impersonate
+              </Button>
+            </Popconfirm>
+          )}
+        </Space>
+      ),
     },
   ];
 

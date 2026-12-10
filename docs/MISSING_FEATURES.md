@@ -36,7 +36,7 @@
 | **2FA / MFA** | better-auth ships a two-factor plugin; it is not enabled in `config.ts`. | M |
 | **Session management UI** | No device list / session revocation for users. | M |
 | **Account deletion & data export (GDPR/CCPA)** | No self-service delete or export; no data-retention policy. Banning exists (admin), deletion does not. | M |
-| **Admin impersonation UI** | better-auth 1.7's admin plugin now stores `session.impersonatedBy` (schema column added 2026-12-09) but no UI or route uses it — the capability is half-wired. | S–M |
+| ~~**Admin impersonation UI**~~ | ✅ Added 2026-12-10: impersonate/stop from the admin users table + dashboard banner; audit-logged via better-auth database hooks (`admin.impersonate` / `admin.stop_impersonate`). | S–M |
 | **Email preferences center** | Notifications exist; per-channel/per-topic preferences do not. | M |
 
 ## 4. Platform & operations

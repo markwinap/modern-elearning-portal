@@ -9,6 +9,7 @@ import { PageHeader } from "~/components/ui/page-header";
 interface AuditLogRow {
   id: number;
   action: string;
+  actorId: string | null;
   resourceType: string | null;
   resourceId: string | null;
   actorName: string | null;

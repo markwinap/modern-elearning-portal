@@ -17,12 +17,19 @@ export default async function DashboardLayout({
     (session.user.role as "student" | "teacher" | "admin") ?? "student";
   const unreadNotifications = await api.notification.getUnreadCount();
 
+  // Admin impersonation: the active session belongs to the target user, with
+  // `impersonatedBy` pointing at the admin who started it.
+  const impersonating = session.session.impersonatedBy
+    ? { userName: session.user.name }
+    : null;
+
   return (
     <DashboardLayoutShell
       role={role}
       userName={session.user.name}
       userImage={session.user.image}
       unreadNotifications={unreadNotifications}
+      impersonating={impersonating}
     >
       {children}
     </DashboardLayoutShell>

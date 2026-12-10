@@ -47,10 +47,13 @@
 
 10. ✅ **Migrate lint off `next lint`** (TECH_DEBT §4) — **done 2026-12-10**: `lint`/`lint:fix`
    now run the ESLint CLI (`eslint .` / `eslint . --fix`) against the flat config.
-11. **Wire admin impersonation or remove the column expectation**: better-auth 1.7's admin plugin
-    now writes `session.impersonatedBy`; either build the admin "impersonate user" flow
-    (MISSING_FEATURES §3) or document that the field is unused. If impersonation is built, log it
-    to `audit_log`.
+11. ✅ **Wire admin impersonation** — **done 2026-12-10**: the admin plugin's
+    `impersonate-user`/`stop-impersonating` endpoints are wired into the admin users table
+    (non-admin targets only — the plugin's `adminRoles` guard rejects admins) and a dashboard
+    banner offers "Stop impersonation". `databaseHooks` in `src/server/better-auth/config.ts`
+    log `admin.impersonate` / `admin.stop_impersonate` to `audit_log` (audit failures never
+    block auth). `e2e/admin/impersonation.spec.ts` covers the happy path (incl. banner UI),
+    the audit rows, and the FORBIDDEN/NOT_FOUND cases.
 12. **Enable better-auth 2FA plugin** (M effort, high trust payoff for an LMS handling minors'
     data in real deployments).
 13. **Observability**: Sentry (or OpenTelemetry) + structured server logging; keep the tRPC
