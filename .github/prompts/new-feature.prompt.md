@@ -10,7 +10,7 @@ One-sentence, measurable outcome this feature should produce.
 
 ## 2. Context
 
-- **Stack:** Next.js 15 App Router, React 19, tRPC v11, Drizzle ORM, better-auth v1.3, Ant Design 6, TypeScript strict mode.
+- **Stack:** Next.js 15 App Router, React 19, tRPC v11, Drizzle ORM, better-auth v1.7, Ant Design 6, TypeScript strict mode.
 - **Relevant files / routes:** [list existing files to read first]
 - **Pattern to mirror:** [path to a similar existing component/page/router]
 - **User role(s) impacted:** [student | teacher | admin | all]

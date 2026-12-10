@@ -42,11 +42,16 @@ pnpm typecheck
 # Lint — must pass
 pnpm lint
 
+# Format — CI enforces Prettier
+pnpm format:check
+
 # Build check (catches RSC/SSR errors)
 pnpm build
 ```
 
-> No `test` script exists yet (Vitest/Playwright not installed). Skip `pnpm test` until adopted.
+> Tests exist: `pnpm test` (Vitest unit + integration against a real Postgres — see
+> `tests/factories.ts`) and `pnpm test:e2e` (Playwright — run `pnpm seed:e2e` first;
+> conventions in `AGENTS.md` § E2E Testing). Run them when your change touches covered code.
 
 ## Code Quality Rules (non-negotiable)
 
@@ -55,8 +60,8 @@ pnpm build
 - **`"use client"` only when needed** — default to Server Components
 - **antd imports** — never dot notation, always named or path imports
 - **Error handling** — every async operation has error handling
-- **Auth** — every mutation uses `protectedProcedure`
-- **Ownership check** — mutations verify the record belongs to `ctx.session.user.id`
+- **Auth** — right procedure per role (`publicProcedure` / `protectedProcedure` / `teacherProcedure` / `adminProcedure`)
+- **Ownership check** — mutations verify the record belongs to `ctx.session.user.id` (use the helpers in `src/server/api/ownership.ts`)
 
 ## When You're Stuck
 

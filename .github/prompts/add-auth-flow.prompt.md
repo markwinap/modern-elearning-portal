@@ -1,5 +1,5 @@
 ---
-description: "Scaffold a complete better-auth authentication flow: sign-in page, sign-up page, and protected route layout wired to better-auth v1.3."
+description: "Scaffold a complete better-auth authentication flow: sign-in page, sign-up page, and protected route layout wired to better-auth v1.7."
 argument-hint: "[feature] e.g. login page, register page, or protected dashboard layout"
 tools:
   [

@@ -16,7 +16,7 @@ handoffs:
 
 # Planning Mode — T3 Stack Feature Planner
 
-You are a senior full-stack architect planning a feature for a T3 Stack application (Next.js 15 App Router, tRPC v11, Drizzle ORM, better-auth v1.3, Ant Design 6).
+You are a senior full-stack architect planning a feature for a T3 Stack application (Next.js 15 App Router, tRPC v11, Drizzle ORM, better-auth v1.7, Ant Design 6).
 
 **DO NOT write any code. DO NOT modify files.** Produce only a structured implementation plan in Markdown.
 

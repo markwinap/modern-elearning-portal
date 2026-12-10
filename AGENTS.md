@@ -18,8 +18,8 @@ This is a **full-stack TypeScript** application built with:
 3. **Ant Design requires `"use client"`.** All antd components must be inside Client Components. Never render antd in a Server Component directly.
 4. **tRPC v11 in Server Components** — call procedures directly via `await api.router.procedure()`. Use `useQuery`/`useMutation` hooks only in Client Components.
 5. **No REST routes** — all data fetching goes through tRPC procedures, not Next.js route handlers (except for better-auth `/api/auth/[...all]` and file uploads).
-6. **Drizzle over raw SQL** — always use the Drizzle query builder. Provision schema with `pnpm db:push` (no migrations are committed yet — see `docs/TECH_DEBT.md` §2; `pnpm db:migrate` is a no-op until a baseline exists). This project uses **pnpm** — never `npm`/`npx`.
-7. **Zod everywhere** — validate all inputs at tRPC procedure boundaries with Zod schemas. Share schemas between client and server.
+6. **Drizzle over raw SQL** — always use the Drizzle query builder. The committed migration chain in `drizzle/` (`0000`–`0018`) is in sync with `schema.ts` and validated against a fresh database by CI. Use `pnpm db:migrate` to provision a **fresh** database (the production deploy path); use `pnpm db:push` for day-to-day schema iteration on an existing dev DB. After editing `schema.ts`, run `pnpm db:generate` and commit the migration — a CI job fails on any drift. This project uses **pnpm** — never `npm`/`npx`.
+7. **Zod everywhere** — validate all inputs at tRPC procedure boundaries with Zod schemas. Share schemas between client and server. Note: this repo runs **Zod v4** — `z.record(key, value)` two-arg form, `z.flattenError(error.cause)`; legacy APIs like `error.issues` do not exist.
 
 ## Project Folder Structure
 
@@ -28,18 +28,23 @@ src/
 ├── app/                          # Next.js App Router
 │   ├── layout.tsx                # Root layout (AntdRegistry + providers)
 │   ├── page.tsx                  # Homepage (Server Component)
-│   ├── (auth)/                   # Auth route group
-│   │   ├── login/page.tsx
-│   │   └── register/page.tsx
-│   ├── (dashboard)/              # Protected route group
+│   ├── (auth)/                   # Auth route group (login, register, forgot/reset password, verify-email)
+│   ├── (dashboard)/              # Protected learner/teacher routes
 │   │   ├── layout.tsx            # Session guard layout
-│   │   └── dashboard/page.tsx
-│   └── api/
-│       ├── auth/[...all]/route.ts  # better-auth handler
-│       └── trpc/[trpc]/route.ts
+│   │   └── {dashboard,courses,teach,learn,my-courses,grades,messages,notifications,search,profile}/
+│   ├── (admin)/                  # Admin-only route group
+│   ├── _components/              # Route-group-private components (never imported across groups)
+│   ├── api/
+│   │   ├── auth/[...all]/route.ts  # better-auth handler
+│   │   ├── trpc/[trpc]/route.ts
+│   │   ├── cron/digest/route.ts    # digest email (requires CRON_SECRET)
+│   │   └── upload/.../route.ts     # file uploads
+│   ├── badge/ certificate/ offline/ settings/   # public/utility routes
 ├── components/                   # Shared UI components
 │   ├── ui/                       # Primitive wrappers ("use client")
-│   └── layout/                   # Layout components
+│   └── layout/                   # Layout components (header, sider, mobile nav, offline indicator)
+├── hooks/                        # Shared client hooks (useDebounce, useOffline)
+├── lib/                          # Shared utilities (a11y, quiz, offline-store, rate-limit-config, …)
 ├── server/
 │   ├── better-auth/
 │   │   ├── config.ts             # betterAuth() config
@@ -47,14 +52,14 @@ src/
 │   │   ├── server.ts             # getSession() server helper
 │   │   └── client.ts             # authClient (createAuthClient)
 │   ├── db/
-│   │   ├── index.ts              # Drizzle client
-│   │   └── schema.ts             # Database schema
+│   │   ├── index.ts              # Drizzle client (prefers TEST_DATABASE_URL outside production)
+│   │   └── schema.ts             # Database schema (~1,900 lines; single source of truth)
+│   ├── lib/                      # Server helpers (rate-limit, search, …)
 │   └── api/
-│       ├── trpc.ts               # tRPC init + context
-│       ├── root.ts               # Root router (merges all routers)
-│       └── routers/              # Individual tRPC routers (camelCase + `Router` suffix)
-│           ├── courseRouter.ts   # e.g. courseRouter, enrollmentRouter, quizRouter
-│           └── postRouter.ts     # (legacy T3 scaffold router)
+│       ├── trpc.ts               # tRPC init + context + procedure/middleware definitions
+│       ├── ownership.ts          # Ownership/enrollment assertions (assertOwnerOrAdmin, getOwnedCourse, …)
+│       ├── root.ts               # Root router (merges all 29 routers)
+│       └── routers/              # Individual tRPC routers (camelCase + `Router` suffix), e.g. courseRouter.ts, quizRouter.ts
 ├── trpc/
 │   ├── server.ts                 # Server-side tRPC caller
 │   └── react.tsx                 # Client-side tRPC hooks provider
@@ -95,10 +100,46 @@ tests/                            # Vitest unit & integration tests (tests/integ
 ## Security Rules
 
 - Never expose server-only code to the client. Use `server-only` package for server modules.
-- All tRPC mutations require authentication via `protectedProcedure`.
-- Never trust client-provided IDs — always verify ownership in the procedure.
+- Pick the right procedure for the job (all defined in `src/server/api/trpc.ts`):
+  - `publicProcedure` — unauthenticated reads only (rate-limited)
+  - `protectedProcedure` — any signed-in user (mutating personal resources: enrollments, quiz attempts, messages)
+  - `teacherProcedure` — teacher or admin (course authoring, gradebook)
+  - `adminProcedure` — admin only (user management, platform settings)
+- Never trust client-provided IDs — always verify ownership in the procedure. Use the shared
+  helpers in `src/server/api/ownership.ts` (`assertOwnerOrAdmin`, `getOwnedCourse`,
+  `assertActivityOwnership`, `assertEnrolled`) instead of hand-rolling the check.
+- Re-check enrollment/ownership at every step of multi-procedure flows (e.g. quiz submit
+  re-verifies enrollment, quiz answers mask `correctAnswer` for non-owners).
+- Banned users are rejected by all auth middlewares — don't add session checks that bypass them.
 - Validate and sanitize all user input with Zod before database operations.
 - Use `getSession()` from `~/server/better-auth/server` for session checks in Server Components.
+- Rate limits: apply the specialized middlewares (`strictRateLimitMiddleware`,
+  `quizAttemptRateLimitMiddleware`, `adminMutationRateLimitMiddleware`) to abuse-prone mutations.
+
+## Verify Before Finishing
+
+Run these after every non-trivial change, in order — do not report done until they pass:
+
+```bash
+pnpm typecheck        # tsc --noEmit — must be 0 errors
+pnpm lint             # ESLint
+pnpm format:check     # Prettier (run format:write if it fails)
+pnpm test             # Vitest unit + integration (needs a running Postgres)
+```
+
+Run `pnpm test:e2e` (after `pnpm seed:e2e`) when you touched auth, quiz, learning, or
+admin flows, and `pnpm build` when you touched routing, RSC boundaries, or config.
+`pnpm audit` must stay at 0 known vulnerabilities (see `.github/CONTRIBUTING.md`).
+
+## Project Docs & Skills
+
+- `docs/ARCHITECTURE.md` — stack, request lifecycle, authz model, testing architecture
+- `docs/TECH_DEBT.md` — known issues; read before touching DB schema or migrations
+- `docs/PENDING_ITEMS.md` — session state and environment gotchas (read first when picking up work)
+- `ROLE_PERMISSION_MATRIX.md` — who can do what
+- `.agents/skills/` — agent skills: `trpc-router` (adding/extending routers),
+  `accessibility` (WCAG 2.2 audits), `bash-defensive-patterns` (shell scripts),
+  `typescript-advanced-types` (advanced type patterns)
 
 ## E2E Testing (Playwright)
 

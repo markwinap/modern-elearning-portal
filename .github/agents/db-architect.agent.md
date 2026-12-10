@@ -60,5 +60,5 @@ When reviewing existing schema, check:
 3. Index strategy with reasoning
 4. Foreign key relationships and cascade rules
 5. Query examples showing how the schema will be used
-6. Migration commands to run: `pnpm db:generate && pnpm db:push` (dev) / `pnpm db:migrate` (prod)
+6. Apply commands: `pnpm db:generate` after editing `schema.ts`, then commit `drizzle/` — the chain (`0000`–`0018`) is in sync with `schema.ts` and CI fails on drift. `pnpm db:migrate` provisions a fresh database (production path); `pnpm db:push` iterates an existing dev DB. If `TEST_DATABASE_URL` is set, keep both DBs in sync: `pnpm db:push`, then `DATABASE_URL=<test-url> pnpm db:push`.
 7. Any breaking change warnings

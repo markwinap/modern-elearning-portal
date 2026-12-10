@@ -3,8 +3,19 @@
 > Items discovered/verified 2026-12-09. Ordered roughly by impact. Each item states the problem,
 > why it matters, and the suggested remedy. Cross-references: [ARCHITECTURE.md](ARCHITECTURE.md),
 > [PENDING_ITEMS.md](PENDING_ITEMS.md).
+>
+> **2026-12-10 progress:** §2 (migration re-baseline), §3 (legacy scripts), §4 (`next lint`),
+> §8 (antd `Space`), and §15 (CI security gate) are **resolved**. §1 is decided (accept-and-
+> document for dev). Remaining open: §5 (test coverage), §6–§7, §9–§14.
 
-## 1. `db:push` churns truncated FK names on every run ⚠️ (new, 2026-12-09)
+## 1. `db:push` churns truncated FK names on every run ⚠️ (dev-only — decided 2026-12-10)
+
+> **Decision (2026-12-10): accept-and-document.** The churn affects only the dev `db:push`
+> workflow — it does **not** affect migrations or production (the re-baselined chain in §2 applies
+> once and never re-compares). Re-creating ~26 FK constraints per push is harmless on dev/CI
+> fresh-DBs. The proper fix (explicit short FK names via `foreignKey({ …, name })` table callbacks)
+> is invasive (~26 FKs across `schema.ts`) and is deferred until the churn causes real pain.
+> Re-measured 2026-12-10: 26 truncated names, all `>63` chars due to the `pg-drizzle_` prefix.
 
 **Problem.** Auto-generated FK constraint names use the pattern
 `<table>_<column>_<reftable>_<refcolumn>_fk`. With the `pg-drizzle_` table prefix many of these
@@ -27,11 +38,21 @@ aborting push earlier — and in doing so broke provisioning of fresh databases 
 **Do not** re-add `tablesFilter` — it makes push fail on any database where the auth tables exist
 (drizzle-kit catches the error and exits 0, so it fails *silently*).
 
-## 2. Migration history exists but lags the schema (divergence)
+## 2. Migration history exists but lags the schema — ✅ RESOLVED (2026-12-10)
 
-**Problem.** `drizzle/` contains 18 committed migrations (`0000`–`0017`, latest 2026-09-29) and
-the dev database has applied all of them (`drizzle.__drizzle_migrations` journal). But the
-project's actual workflow is `pnpm db:push`, and the two have diverged:
+> **Resolved:** re-baselined. `pnpm db:generate` produced a single missing change — migration
+> `0018` (`ALTER TABLE "session" ADD COLUMN "impersonated_by" text`), the only column-level drift.
+> (The `pg-drizzle_post` table feared here was in fact already dropped inside the chain by `0008`,
+> so no drop was needed.) The full chain `0000`–`0018` was validated against a **fresh** database:
+> 61 tables, `impersonated_by` present, columns byte-identical to the dev DB. The 0018 journal row
+> was inserted into the dev + test DBs (the column already exists there via push), so `db:migrate`
+> is now a safe no-op on them and provisions fresh DBs (CI/prod) correctly. A CI **migrations** job
+> now applies the chain to a fresh Postgres *and* fails on any `schema.ts` drift. `db:migrate` is
+> safe for fresh/production databases; `db:push` remains the dev-iteration tool.
+
+**Problem (historical).** `drizzle/` contained 18 committed migrations (`0000`–`0017`, latest
+2026-09-29) and the dev database had applied all of them, but the project's actual workflow was
+`pnpm db:push`, and the two had diverged:
 
 - `schema.ts` is **ahead**: `session.impersonated_by` (added manually 2026-12-09 for
   better-auth 1.7) is in no migration. Provisioning a fresh DB with `db:migrate` alone reproduces
@@ -52,9 +73,13 @@ possibly FK-name churn — verify nothing destructive beyond those), commit it, 
 `db:migrate` for production and add a CI drift-check job (`db:generate` → fail if it produces a
 diff). Until then, treat `db:push` as the source of truth and `db:migrate` as unsafe.
 
-## 3. Legacy one-off scripts with destructive SQL
+## 3. Legacy one-off scripts with destructive SQL — ✅ RESOLVED (2026-12-10)
 
-**Problem.** `scripts/apply-a9-search-indexes.mjs`, `apply-a10-gamification.mjs`,
+> **Resolved:** all five `apply-a*.mjs` scripts deleted (they were dead weight — their schema
+> changes live in `schema.ts`/migrations now). `seed-e2e.ts`, `generate-pwa-icons.mjs`, and
+> `upload-knowledge.sh` were kept.
+
+**Problem (historical).** `scripts/apply-a9-search-indexes.mjs`, `apply-a10-gamification.mjs`,
 `apply-a11-certificates.mjs`, `apply-a14-drip-question-bank.mjs`, `apply-a15-skills-paths.mjs`
 are one-time schema patches from the project's early phases. `apply-a10` starts with
 `DROP TABLE IF EXISTS … CASCADE` for seven gamification tables. Their schema changes are now part
@@ -66,10 +91,17 @@ now lives in `schema.ts`.
 **Remedy.** Delete all five `apply-a*.mjs` scripts (they are dead weight). Keep
 `seed-e2e.ts`, `generate-pwa-icons.mjs`, `upload-knowledge.sh`.
 
-## 4. `next lint` is deprecated
+## 4. `next lint` is deprecated — ✅ RESOLVED (2026-12-10)
 
-**Problem.** The `lint` script runs `next lint`, which prints a deprecation warning in Next
-15.5.x and will be removed in Next 16.
+> **Resolved:** `lint`/`lint:fix` now run the ESLint CLI (`eslint .` / `eslint . --fix`) against the
+> existing flat `eslint.config.js`. The deprecation warning is gone. `eslint .` lints a wider scope
+> than `next lint` did (e2e/tests/config files), so the few pre-existing issues it surfaced were
+> fixed: `next-env.d.ts` ignored (generated), production-safety drizzle rules disabled for
+> `tests/**` (intentional full-table cleanup), unused `beforeAll` imports removed, an `import()`
+> type annotation converted to a type import, and `prettier.config.js` given a named export.
+
+**Problem (historical).** The `lint` script ran `next lint`, which prints a deprecation warning in
+Next 15.5.x and will be removed in Next 16.
 
 **Remedy.** Migrate to the ESLint CLI per Next's codemod
 (`npx @next/codemod@canary next-lint-to-eslint-cli .`), or hand-write an `eslint.config.js`/
@@ -106,10 +138,13 @@ hits the route.
 **Remedy.** Add a `vercel.json` cron entry (or document the external scheduler requirement in the
 deploy runbook). Keep `CRON_SECRET` in env; the route already validates it.
 
-## 8. antd deprecation warnings
+## 8. antd deprecation warnings — ✅ RESOLVED (2026-12-10)
 
-**Problem.** Dev-server logs show `[antd: Space] direction is deprecated. Please use orientation
-instead` (seen on `/search`). Cosmetic now; will break on a future antd major.
+> **Resolved:** all 19 `<Space direction="vertical">` occurrences replaced with
+> `orientation="vertical"` (antd 6 deprecated `direction`). Verified via typecheck + lint.
+
+**Problem (historical).** Dev-server logs showed `[antd: Space] direction is deprecated. Please use
+orientation instead` (seen on `/search`). Cosmetic now; will break on a future antd major.
 
 **Remedy.** Grep for `<Space direction=` and replace with `orientation=`; re-run the a11y e2e
 specs after.
@@ -170,10 +205,15 @@ between runs.
 point at the *seeded* course (id 1). If you reset the dev DB, re-run `pnpm seed:e2e`. Consider a
 `pnpm db:reset:e2e` helper that truncates e2e-created rows.
 
-## 15. No CI security gate
+## 15. No CI security gate — ✅ RESOLVED (2026-12-10)
 
-**Problem.** CI does not run `pnpm audit` or Dependabot; the vulnerability debt that was cleared
-on 2026-12-09 (105 → 0) can silently regress with any dependency addition.
+> **Resolved:** CI now has an **audit** job (`pnpm audit --audit-level=moderate`) and
+> `.github/dependabot.yml` (npm ecosystem — Dependabot auto-detects `pnpm-lock.yaml` — plus
+> github-actions, weekly, with minor/patch grouped). The 105→0 audit result can no longer regress
+> silently.
+
+**Problem (historical).** CI did not run `pnpm audit` or Dependabot; the vulnerability debt that
+was cleared on 2026-12-09 (105 → 0) could silently regress with any dependency addition.
 
 **Remedy.** Add an `audit` CI job (`pnpm audit --audit-level=moderate`) and/or
 `.github/dependabot.yml` for the pnpm ecosystem.

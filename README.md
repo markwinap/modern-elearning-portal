@@ -95,18 +95,22 @@ cp .env.example .env
 ./start-database.sh      # reads DATABASE_URL from .env; container "<db-name>-postgres" on port 5432
 
 # 3. Set up the database
-pnpm db:push            # development only; use pnpm db:migrate in production
+pnpm db:push              # dev iteration tool (see note below)
+
+# 4. Start the dev server
+pnpm dev                  # http://localhost:3000
 ```
 
 > **Note:** the Drizzle client (`src/server/db/index.ts`) prefers `TEST_DATABASE_URL`
 > over `DATABASE_URL` when set, outside production. If you set both (as `.env.example` does),
 > apply schema changes to **both** databases: `pnpm db:push` for `DATABASE_URL`, then
-> `DATABASE_URL=<test-url> pnpm db:push` for the test database. (No migrations are committed yet;
-> see `docs/TECH_DEBT.md` §2.)
-
-# 4. Start the dev server
-pnpm dev                # http://localhost:3000
-```
+> `DATABASE_URL=<test-url> pnpm db:push` for the test database.
+>
+> **Migrations:** the committed chain in `drizzle/` (`0000`–`0018`) is in sync with `schema.ts`
+> and is validated against a fresh database by CI. Use `pnpm db:migrate` to provision a **fresh**
+> database (the production deploy path). For day-to-day schema iteration on an existing dev
+> database, `pnpm db:push` is the tool; after editing `schema.ts`, run `pnpm db:generate` and
+> commit the migration so the chain stays in sync (a CI job fails on drift).
 
 ## Scripts
 
@@ -114,12 +118,13 @@ pnpm dev                # http://localhost:3000
 | ----------------------------------------- | --------------------------------------------- |
 | `pnpm dev`                                | Start the Next.js dev server (Turbopack)      |
 | `pnpm build`                              | Build for production                          |
+| `pnpm start` / `pnpm preview`             | Serve the production build / build + serve    |
 | `pnpm lint` / `pnpm lint:fix`             | Run ESLint                                    |
 | `pnpm format:check` / `pnpm format:write` | Run Prettier                                  |
 | `pnpm typecheck`                          | Run TypeScript with `--noEmit`                |
 | `pnpm db:generate`                        | Generate a Drizzle migration from `schema.ts` |
-| `pnpm db:migrate`                         | Apply migrations (production)                 |
-| `pnpm db:push`                            | Push schema changes directly (development)    |
+| `pnpm db:migrate`                         | Apply migrations — provisions a fresh database (production path) |
+| `pnpm db:push`                            | Push schema changes directly — dev iteration tool |
 | `pnpm db:studio`                          | Open Drizzle Studio                           |
 | `pnpm test`                               | Run unit & integration tests (Vitest)         |
 | `pnpm test:watch`                         | Run unit tests in watch mode                  |
@@ -134,9 +139,16 @@ pnpm dev                # http://localhost:3000
 See [`.env.example`](.env.example) for the full list. Required variables:
 
 - `DATABASE_URL` — PostgreSQL connection string
-- `TEST_DATABASE_URL` — optional; isolated database used by integration tests
 - `BETTER_AUTH_SECRET` — secret for better-auth token signing
-- `BETTER_AUTH_GITHUB_CLIENT_ID` / `BETTER_AUTH_GITHUB_CLIENT_SECRET` — optional GitHub OAuth
+- `CRON_SECRET` — authorizes `/api/cron/digest`; required in every environment (the route fails closed when unset)
+
+Common optional variables:
+
+- `TEST_DATABASE_URL` — isolated database used by integration tests (preferred by the Drizzle client outside production when set)
+- `BETTER_AUTH_GITHUB_CLIENT_ID` / `BETTER_AUTH_GITHUB_CLIENT_SECRET` — GitHub OAuth
+- `BLOB_READ_WRITE_TOKEN` — Vercel Blob, used for file uploads
+- `RESEND_API_KEY` / `EMAIL_FROM_ADDRESS` / `EMAIL_FROM_NAME` — digest/transactional email
+- `TRUST_PROXY` — set `"true"` only behind a trusted reverse proxy (X-Forwarded-For handling for rate limiting)
 - `TAVILY_API_KEY` — optional, for Tavily MCP
 - `OPENWEBUI_API_KEY` — optional, for Open WebUI
 - `E2E_TEACHER_EMAIL` / `E2E_TEACHER_PASSWORD`, `E2E_STUDENT_EMAIL` / `E2E_STUDENT_PASSWORD`, and `E2E_ADMIN_EMAIL` / `E2E_ADMIN_PASSWORD` — optional, only needed to seed and run authenticated Playwright e2e tests (see [Testing](#testing))
@@ -164,8 +176,9 @@ E2E tests run headless on Linux servers out of the box. Authenticated specs
 reuse saved session state from `e2e/auth.setup.ts` (stored in `e2e/.auth/`,
 gitignored), and quiz specs read seeded IDs from `e2e/e2e-fixtures.json`
 (gitignored). Test artifacts (`playwright-report/`, `test-results/`) are
-gitignored as well. The Playwright MCP server (`@playwright/mcp`) can be added
-to OpenCode for agent-driven browser testing:
+gitignored as well. For agent-driven browser testing, the Playwright MCP server
+(`@playwright/mcp`) is already wired up in [`.opencode/config.json`](.opencode/config.json);
+to add it to another OpenCode setup:
 
 ```sh
 opencode mcp add playwright -- pnpm dlx @playwright/mcp@latest
@@ -223,23 +236,12 @@ pnpm start
 
 Mobile e2e coverage lives in `e2e/mobile/` and runs against a 375x667 Chromium viewport via the `mobile-student` Playwright project.
 
-```bash
-# Unit tests
-pnpm test               # run once
-pnpm test:watch         # watch mode
-
-# End-to-end tests
-pnpm test:e2e:install   # one-time: download the Playwright browser binary
-pnpm test:e2e           # run headless
-pnpm test:e2e:ui        # run in Playwright's interactive UI mode
-```
-
 ### Authenticated e2e tests
 
 Most e2e tests need a signed-in session. `e2e/auth.setup.ts` runs before the
-rest of the suite, signs in as a teacher and a student, and saves each
-session to `e2e/.auth/*.json` (gitignored — never commit these) so individual
-tests don't need to log in themselves.
+rest of the suite, signs in as a teacher, a student, and an admin, and saves
+each session to `e2e/.auth/*.json` (gitignored — never commit these) so
+individual tests don't need to log in themselves.
 
 Add these credentials to your `.env` (see `.env.example`) for accounts that
 already exist in your database:
@@ -249,12 +251,20 @@ E2E_TEACHER_EMAIL="teacher@example.com"
 E2E_TEACHER_PASSWORD="..."
 E2E_STUDENT_EMAIL="student@example.com"
 E2E_STUDENT_PASSWORD="..."
+E2E_ADMIN_EMAIL="admin@example.com"
+E2E_ADMIN_PASSWORD="..."
 ```
 
-Specs run authenticated based on location:
+`pnpm seed:e2e` creates these three users for you (and writes fixture IDs to
+`e2e/e2e-fixtures.json`). Specs run authenticated based on location — pick the
+Playwright project that matches the role/viewport you're testing:
 
-- `e2e/**/*.spec.ts` (default) — runs as the teacher, via the `chromium` project
-- `e2e/student/**/*.spec.ts` — runs as the student, via the `chromium-student` project
+| Spec location | Project | Role |
+| --- | --- | --- |
+| `e2e/**/*.spec.ts` (default) | `chromium` | teacher |
+| `e2e/student/**` | `chromium-student` | student |
+| `e2e/admin/**` | `chromium-admin` | admin |
+| `e2e/mobile/**` | `mobile-student` | student (375×667) |
 
 ## Project Structure
 

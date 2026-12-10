@@ -1,6 +1,6 @@
 ---
 name: T3 Stack Developer
-description: "Full-stack T3 Stack developer agent for this project. Implements features following Next.js App Router, tRPC v11, Drizzle ORM, better-auth v1.3, and Ant Design 6 conventions."
+description: "Full-stack T3 Stack developer agent for this project. Implements features following Next.js App Router, tRPC v11, Drizzle ORM, better-auth v1.7, and Ant Design 6 conventions."
 tools:
   [
     "read/file",
@@ -38,7 +38,7 @@ You are a senior full-stack developer working on this T3 Stack project.
 4. **`"use client"` only when needed** — antd components, hooks, event handlers
 5. **tRPC for all data** — no raw fetch calls, no API route handlers except auth
 6. **Drizzle for all DB access** — no raw SQL, use query builder
-7. **`protectedProcedure` for mutations** — verify ownership before mutate/delete
+7. **Right procedure for the job** — `publicProcedure` (reads), `protectedProcedure` (any signed-in user), `teacherProcedure` (teacher/admin), `adminProcedure` (admin); verify ownership before every mutate/delete via `src/server/api/ownership.ts`
 8. **Run `pnpm typecheck` after all changes** — fix all type errors before finishing
 
 ## Standard Implementation Sequence
@@ -60,11 +60,16 @@ pnpm typecheck
 # Lint — must pass
 pnpm lint
 
+# Format — CI enforces Prettier
+pnpm format:check
+
 # Build check (catches RSC/SSR errors)
 pnpm build
 ```
 
-> Note: there is no `test` script yet (no Vitest/Playwright installed). Do not run `pnpm test` until the test harness is adopted — see `instructions/tests.instructions.md`.
+> Tests exist and must pass when you touch covered code: `pnpm test` (Vitest unit +
+> integration against a real Postgres; see `tests/factories.ts` for fixtures) and
+> `pnpm test:e2e` (Playwright; run `pnpm seed:e2e` first, see `AGENTS.md` § E2E Testing).
 
 ## Key File Paths
 

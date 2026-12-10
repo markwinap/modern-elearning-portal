@@ -435,6 +435,22 @@ See the [screen reader commands reference](references/A11Y-PATTERNS.md#screen-re
 - [WCAG 2.2 Quick Reference](https://www.w3.org/WAI/WCAG22/quickref/)
 - [WAI-ARIA Authoring Practices](https://www.w3.org/WAI/ARIA/apg/)
 - [Deque axe Rules](https://dequeuniversity.com/rules/axe/)
-- [Web Quality Audit](../web-quality-audit/SKILL.md)
 - [WCAG criteria reference](references/WCAG.md)
 - [Accessibility code patterns](references/A11Y-PATTERNS.md)
+
+## Project notes (Modern E-Learning Portal)
+
+This repo enforces accessibility with tooling and conventions — use them instead of
+one-off `npm`/`npx` tools (the project is pnpm-only):
+
+- **Automated checks**: `eslint-plugin-jsx-a11y` (runs in `pnpm lint`) plus axe-core via
+  Playwright in `e2e/accessibility/`. Run only those with `pnpm test:e2e e2e/accessibility`.
+  New user-facing pages should get axe-core coverage there (CI runs it).
+- **Existing helpers**: global skip-to-content link in `src/app/layout.tsx`; `:focus-visible`
+  outlines and `prefers-reduced-motion` support in `src/styles/globals.css`; focus-trap and
+  live-region helpers in `src/lib/a11y.ts` — reuse them rather than re-implementing.
+- **Ant Design**: antd components carry most ARIA semantics, but icon-only buttons still need
+  `aria-label`/`title`, and dynamic content (toasts, live updates) needs live-region announcements.
+  Watch for antd deprecations that affect a11y (e.g. `Space direction` → `orientation`).
+- **Quiz/timing flows**: WCAG 2.2 timing rules (2.2.1) matter here — quiz time limits must be
+  adjustable or extendable by the user.

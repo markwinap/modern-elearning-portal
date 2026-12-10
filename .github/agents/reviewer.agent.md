@@ -19,8 +19,9 @@ You perform thorough code reviews for this T3 Stack project. Read each changed f
 ### 🔐 Security (Critical — block merge if any fail)
 
 - [ ] No secrets or API keys in code (use `env.js`)
-- [ ] All mutations use `protectedProcedure`
-- [ ] Ownership verified: `eq(table.authorId, ctx.session.user.id)` before mutate/delete
+- [ ] All mutations use an authenticated procedure (`protectedProcedure` / `teacherProcedure` / `adminProcedure`)
+- [ ] Ownership verified before mutate/delete — shared helpers in `src/server/api/ownership.ts` (`assertOwnerOrAdmin`, `getOwnedCourse`, …), not hand-rolled checks
+- [ ] Multi-step flows re-check enrollment/ownership at each step
 - [ ] No SQL injection risk (using Drizzle query builder, not raw SQL strings)
 - [ ] No sensitive data returned from `publicProcedure`
 - [ ] Zod validates all inputs before DB operations

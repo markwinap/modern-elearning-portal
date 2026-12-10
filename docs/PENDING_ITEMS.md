@@ -7,19 +7,23 @@
 
 ## 1. Working-tree state
 
-Everything from the 2026-12-09 session is **uncommitted on `main`** (single git repo, no branch
-protection observed). Change groups:
+The **2026-12-09** security/deps/CI/docs work is **committed and pushed** (`main`, through
+`7383865`; CI all-green). The **2026-12-10** tech-debt work is **committed on `main`** in
+logical commits (see `git log`), grouped as:
 
-| Group | Files (representative) |
+| Group | Files |
 | --- | --- |
-| Security fixes | `src/server/api/ownership.ts` (new), all touched routers (`quizRouter`, `workshopRouter`, `wikiRouter`, `messageRouter`, `fileRouter`, `announcementRouter`, `gradebookRouter`, `courseRouter`, `certificateRouter`, `searchRouter`), `src/server/api/trpc.ts`, `src/server/lib/rate-limit.ts`, `src/server/lib/search.ts`, `src/server/db/index.ts`, `src/app/api/cron/digest/route.ts`, `src/app/api/upload/cover-image/route.ts`, `.env.example` |
-| New tests | `tests/integration/authz.test.ts`, `tests/security.test.ts`, `tests/trpc-ownership.test.ts`, `tests/factories.ts`, `e2e/security.spec.ts`, `e2e/student/quiz-answers.spec.ts` |
-| Dependency upgrades | `package.json`, `pnpm-lock.yaml`, zod-v4 fixes (`src/lib/quiz.ts`, `src/lib/activity-content.ts`, `learningPathRouter.ts`, `workshopRouter.ts`, `trpc.ts`), deleted `package-lock.json`, removed `@auth/drizzle-adapter` |
-| better-auth 1.7 schema sync | `src/server/db/schema.ts` (`session.impersonatedBy`), dev+test DBs patched manually |
-| db:push fix | `drizzle.config.ts` (removed `tablesFilter`), `.github/workflows/ci.yml` (DB URLs, `E2E_ADMIN_*`, seed step) |
-| a11y + e2e fixes | `src/components/theme/theme-provider.tsx` (colorError), `e2e/admin/learning-paths.spec.ts` (hydration race), `playwright.config.ts` (testIgnore) |
-| Formatting | repo-wide prettier pass (~32 files) |
-| Docs | `docs/` (this set) |
+| Migration re-baseline | `drizzle/0018_groovy_screwball.sql`, `drizzle/meta/0018_snapshot.json`, `drizzle/meta/_journal.json` |
+| CI security gate + drift-check | `.github/workflows/ci.yml` (audit + migrations jobs), `.github/dependabot.yml` (new) |
+| Legacy scripts removed | deleted `scripts/apply-a{9,10,11,14,15}*.mjs` |
+| antd deprecation | 12 files: `<Space direction="vertical">` → `orientation="vertical"` |
+| Lint off `next lint` | `package.json` (`eslint .`), `eslint.config.js` (ignore `next-env.d.ts`, drizzle rules off for `tests/**`), `prettier.config.js`, `e2e/security.spec.ts`, 3 test files (unused `beforeAll`) |
+| Docs | `docs/TECH_DEBT.md`, `docs/SUGGESTIONS.md`, `docs/PENDING_ITEMS.md`, `README.md`, `AGENTS.md` |
+
+The 2026-12-09 change groups (now committed) are summarized in git history; the representative
+files were: `src/server/api/ownership.ts` (new), touched routers, `src/server/api/trpc.ts`,
+rate-limit/search libs, `src/server/db/index.ts`, cron/upload routes, `.env.example`, the new
+test/e2e specs, dependency upgrades, and the `docs/` set.
 
 Untracked noise to ignore or clean: `.opencode/index/` (agent index), `.opencode/config.json`
 (modified — check before committing; it may contain local settings).
@@ -66,20 +70,30 @@ As of 2026-12-09 (post-upgrade, post-format):
 
 - [x] **Re-run full verification after the prettier pass** (done 2026-12-09): typecheck ✅, lint ✅,
       format:check ✅, 120/120 unit+integration ✅, 35/35 e2e ✅.
-- [x] **Commit + push** (done 2026-12-09, 6 commits `38c2049..0208f40`).
+- [x] **Commit + push** (done 2026-12-09; `main` through `7383865`). CI **all 5 jobs green**.
 - [x] **First GitHub Actions run** — e2e job **passed** (fresh-DB provisioning → seed →
       Playwright works end to end); lint/typecheck/build passed; the unit/integration job
       **failed** because CI ran Node 20 while jsdom 31 → undici 8 requires Node ≥22.19.0
       (forks workers crashed with `TypeError: ... reading 'bind'`). Fixed by bumping CI to
       Node 24 + `engines` field in `package.json`; **re-run passed — all 5 jobs green**.
+- [x] **Decide the FK-name churn policy** (TECH_DEBT §1) — **decided 2026-12-10: accept-and-
+      document** (dev-only churn; does not affect migrations/prod). Explicit short FK names
+      deferred until it causes real pain. Do NOT re-add `tablesFilter`.
+- [x] **Baseline Drizzle migrations** (TECH_DEBT §2) — **done 2026-12-10**: migration `0018`
+      (`session.impersonated_by`) generated, chain validated on a fresh DB, dev/test journals
+      marked applied, CI **migrations** job added (fresh-DB apply + drift check).
+- [x] **Delete legacy `scripts/apply-a*.mjs`** (TECH_DEBT §3) — **done 2026-12-10** (all five).
+- [x] **Migrate lint off `next lint`** (TECH_DEBT §4) — **done 2026-12-10**: `eslint .` /
+      `eslint . --fix`; surfaced pre-existing issues fixed (see TECH_DEBT §4).
+- [x] **CI `pnpm audit` job + Dependabot** (TECH_DEBT §15) — **done 2026-12-10**: audit job
+      (`--audit-level=moderate`) + `.github/dependabot.yml` (npm + github-actions, weekly).
+- [x] **antd `Space` deprecation** (TECH_DEBT §8) — **done 2026-12-10**: `direction` → `orientation`.
 - [ ] **Rotate the GitHub PAT** used for the push (it was shared in chat history).
-- [ ] **Decide the FK-name churn policy** (TECH_DEBT §1) — explicit short names vs accept-and-
-      document. Do NOT re-add `tablesFilter`.
-- [ ] **Baseline Drizzle migrations** (TECH_DEBT §2) before any prod deploy.
-- [ ] Delete legacy `scripts/apply-a*.mjs` (TECH_DEBT §3).
+- [ ] **Integration-test the remaining routers** (TECH_DEBT §5 / SUGGESTIONS #7) — start with the
+      security-touched ones (workshop, wiki, message, file, announcement, gradebook, certificate).
+- [ ] **Raise coverage thresholds** from the decorative 1% (TECH_DEBT §5 / SUGGESTIONS #8).
 - [ ] Review `.opencode/config.json` diff before committing (may be local-only settings).
 - [ ] Rotate the Open WebUI token noted in `.env.example` (historical leak, flagged there).
-- [ ] Optional: CI `pnpm audit` job + Dependabot (TECH_DEBT §15).
 
 ## 5. Environment & gotchas (read before debugging)
 
@@ -113,13 +127,15 @@ As of 2026-12-09 (post-upgrade, post-format):
 
 ```bash
 pnpm typecheck            # tsc --noEmit
-pnpm lint                 # next lint (deprecated; migrate per TECH_DEBT §4)
+pnpm lint                 # eslint . (flat config; migrated off next lint 2026-12-10)
 pnpm format:check         # prettier --check (fails if any file unformatted)
 pnpm format:write         # prettier --write
 pnpm test                 # vitest run (120 tests)
 pnpm test:coverage        # + coverage report
 pnpm test:e2e             # playwright (auto-starts dev server)
 pnpm seed:e2e             # re-seed e2e users + fixtures
-pnpm db:push              # dev DB only (DATABASE_URL)
-pnpm audit                # must stay at 0
+pnpm db:generate          # generate a migration after editing schema.ts
+pnpm db:migrate           # apply migrations (fresh DB / production path)
+pnpm db:push              # dev DB iteration (DATABASE_URL only)
+pnpm audit                # must stay at 0 (CI gates on moderate+)
 ```

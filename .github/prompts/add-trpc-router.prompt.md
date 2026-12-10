@@ -31,9 +31,14 @@ Create `src/server/api/routers/[feature]Router.ts` with:
 
 - `getAll` — publicProcedure or protectedProcedure, returns paginated list
 - `getById` — publicProcedure with `z.number().int()` input, throws NOT_FOUND if missing
-- `create` — protectedProcedure, validates with Zod, returns created record
-- `update` — protectedProcedure, verifies ownership, partial update
-- `delete` — protectedProcedure, verifies ownership before deleting
+- `create` — `teacherProcedure` (or `protectedProcedure` for personal resources), validates with Zod, returns created record
+- `update` — authenticated procedure, verifies ownership, partial update
+- `delete` — authenticated procedure, verifies ownership before deleting
+
+Authorization rules (all enforced in `src/server/api/trpc.ts` and `src/server/api/ownership.ts`):
+
+- Use `teacherProcedure` for course-authoring mutations, `adminProcedure` for admin-only ones; default to `protectedProcedure` for signed-in users acting on their own resources
+- Verify ownership with the shared helpers (`assertOwnerOrAdmin`, `getOwnedCourse`, `getOwnedActivity`, enrollment checks) — never hand-roll the check or trust client-provided IDs
 
 ## Step 4 — Register Router
 
@@ -45,10 +50,18 @@ import { [feature]Router } from "./routers/[feature]Router";
 [feature]: [feature]Router,
 ```
 
-## Step 5 — Generate Migration
+## Step 5 — Apply Schema
 
-Run `pnpm db:generate && pnpm db:push` and confirm the migration SQL looks correct.
+After editing `schema.ts`, run `pnpm db:generate` and commit the migration (`drizzle/`) — the
+chain is in sync with `schema.ts` and CI fails on drift. For an existing dev DB, iterate with
+`pnpm db:push`; if `TEST_DATABASE_URL` is set, also run `DATABASE_URL=<test-url> pnpm db:push`.
+`pnpm db:migrate` provisions a fresh database (production path).
 
-## Step 6 — Verify Types
+## Step 6 — Verify
 
-Confirm TypeScript compilation: `pnpm typecheck`
+```bash
+pnpm typecheck          # 0 errors
+pnpm lint && pnpm format:check
+pnpm test               # add an integration test in tests/integration/ using tests/factories.ts
+                        # for any security-relevant mutation (follow tests/integration/authz.test.ts)
+```

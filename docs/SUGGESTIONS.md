@@ -22,16 +22,17 @@
 
 ## Priority 1 — correctness & safety nets
 
-3. **Baseline Drizzle migrations** (TECH_DEBT §2): `pnpm db:generate` on a pristine DB, commit
-   `migrations/`, switch prod to `db:migrate`, add a CI drift-check job. Do this *before* any
-   production deployment.
-4. **Stop the FK-name churn** (TECH_DEBT §1): explicit short FK names or accept-and-document.
-   Cheap version: add a comment in `schema.ts` + this doc (done) so future agents don't panic.
-5. **Add `pnpm audit` + Dependabot to CI** (TECH_DEBT §15): the 105→0 audit result will regress
-   silently otherwise. `pnpm audit --audit-level=moderate` as a job; dependabot for the pnpm
-   ecosystem + github-actions.
-6. **Delete the legacy `scripts/apply-a*.mjs` files** (TECH_DEBT §3) — one contains
-   `DROP TABLE … CASCADE`.
+3. ✅ **Baseline Drizzle migrations** (TECH_DEBT §2) — **done 2026-12-10**: migration `0018`
+   (`session.impersonated_by`) generated and committed; chain validated on a fresh DB; prod path is
+   `db:migrate`; CI **migrations** job applies the chain to a fresh Postgres and fails on drift.
+4. ✅ **Stop the FK-name churn** (TECH_DEBT §1) — **decided 2026-12-10: accept-and-document**
+   (dev-only churn, no impact on migrations/prod). Explicit short FK names deferred until it causes
+   real pain. Do NOT re-add `tablesFilter`.
+5. ✅ **Add `pnpm audit` + Dependabot to CI** (TECH_DEBT §15) — **done 2026-12-10**: audit job
+   (`pnpm audit --audit-level=moderate`) + `.github/dependabot.yml` (npm ecosystem — auto-detects
+   `pnpm-lock.yaml` — plus github-actions, weekly, minor/patch grouped).
+6. ✅ **Delete the legacy `scripts/apply-a*.mjs` files** (TECH_DEBT §3) — **done 2026-12-10**
+   (all five, including the one with `DROP TABLE … CASCADE`).
 
 ## Priority 2 — test coverage depth
 
@@ -47,7 +48,8 @@
 
 ## Priority 3 — platform maturity
 
-10. **Migrate lint off `next lint`** (TECH_DEBT §4) before the Next 16 upgrade.
+10. ✅ **Migrate lint off `next lint`** (TECH_DEBT §4) — **done 2026-12-10**: `lint`/`lint:fix`
+   now run the ESLint CLI (`eslint .` / `eslint . --fix`) against the flat config.
 11. **Wire admin impersonation or remove the column expectation**: better-auth 1.7's admin plugin
     now writes `session.impersonatedBy`; either build the admin "impersonate user" flow
     (MISSING_FEATURES §3) or document that the field is unused. If impersonation is built, log it
