@@ -6,19 +6,10 @@
 
 ## Priority 0 — finish the current work stream
 
-1. **Commit the 2026-12-09 changes** (all currently uncommitted on `main`). Suggested split:
-   - `security: ownership checks, answer masking, rate-limit hardening, banned-user enforcement`
-     (routers, `ownership.ts`, `trpc.ts`, `rate-limit.ts`, `db/index.ts`, cron/upload routes,
-     `.env.example`, new e2e/integration specs)
-   - `deps: upgrade stack to clear all audit vulnerabilities` (`package.json`, lockfile,
-     zod-v4 code fixes, `vite` devDependency, overrides, removed `@auth/drizzle-adapter`,
-     deleted `package-lock.json`)
-   - `ci: fix e2e job, DB URLs, seeding; remove broken tablesFilter` (`.github/workflows/ci.yml`,
-     `drizzle.config.ts`, `schema.ts` impersonatedBy + comment)
-   - `style: prettier across repo` (the 32-file format pass)
-   - `docs: architecture, tech debt, flows, pending items` (`docs/`)
-2. **Push and watch CI** — the e2e job has never run on GitHub Actions; first run will validate
-   the fresh-DB provisioning path (`db:push` → `seed:e2e` → playwright) end to end.
+1. ✅ **Commit the 2026-12-09 changes** — **done**: committed and pushed (`main` through
+   `7383865`); CI all-green. The 2026-12-10 tech-debt work is committed too (see `git log`).
+2. ✅ **Push and watch CI** — **done**: the e2e job passed on GitHub Actions (first run),
+   validating the fresh-DB provisioning path (`db:push` → `seed:e2e` → playwright) end to end.
 
 ## Priority 1 — correctness & safety nets
 

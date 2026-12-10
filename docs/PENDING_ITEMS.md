@@ -25,8 +25,8 @@ files were: `src/server/api/ownership.ts` (new), touched routers, `src/server/ap
 rate-limit/search libs, `src/server/db/index.ts`, cron/upload routes, `.env.example`, the new
 test/e2e specs, dependency upgrades, and the `docs/` set.
 
-Untracked noise to ignore or clean: `.opencode/index/` (agent index), `.opencode/config.json`
-(modified — check before committing; it may contain local settings).
+`.opencode/index/` (agent code-index cache) is now gitignored; `.opencode/config.json` is clean
+(no pending changes). Nothing to clean here.
 
 ## 2. Verified state (baseline for "is it green?")
 
@@ -92,7 +92,7 @@ As of 2026-12-09 (post-upgrade, post-format):
 - [ ] **Integration-test the remaining routers** (TECH_DEBT §5 / SUGGESTIONS #7) — start with the
       security-touched ones (workshop, wiki, message, file, announcement, gradebook, certificate).
 - [ ] **Raise coverage thresholds** from the decorative 1% (TECH_DEBT §5 / SUGGESTIONS #8).
-- [ ] Review `.opencode/config.json` diff before committing (may be local-only settings).
+- [ ] **Push the 2026-12-10 commits** (7 local commits ahead of origin — needs a GitHub PAT).
 - [ ] Rotate the Open WebUI token noted in `.env.example` (historical leak, flagged there).
 
 ## 5. Environment & gotchas (read before debugging)
