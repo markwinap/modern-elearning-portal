@@ -131,9 +131,14 @@ As of 2026-12-09 (post-upgrade, post-format):
       errors only; `src/server/lib/sentry.ts`), `global-error.tsx`, CSP `connect-src` += DSN
       origins. Gates: typecheck/lint/format/test green, `pnpm build` green (webpack plugin
       verified).
-- [ ] **Push the 2026-12-10 commits** (24 local commits ahead of origin, `3f43e54`–`48ec6d8` +
-      the 2FA + Sentry commits — needs a GitHub PAT; no credential helper / `gh` / token
-      available).
+- [x] **`db:reset:e2e` helper** (TECH_DEBT §14) — **done 2026-12-10**:
+      `scripts/reset-e2e-db.ts` deletes marker-matched spec-created rows only (courses with
+      slug `e2e-created-course-*`, `E2E Learning Path*` paths, `e2e-2fa-*@example.com`
+      disposable accounts); seeded fixtures untouched, no re-seed needed. Cleaned the 11
+      orphan courses + 3 orphan 2FA accounts found in the test DB.
+- [ ] **Push the 2026-12-10 commits** (25 local commits ahead of origin, `3f43e54`–`48ec6d8` +
+      the 2FA + Sentry + reset commits — needs a GitHub PAT; no credential helper / `gh` /
+      token available).
 - [ ] Rotate the Open WebUI token noted in `.env.example` (historical leak, flagged there).
 
 ## 5. Environment & gotchas (read before debugging)

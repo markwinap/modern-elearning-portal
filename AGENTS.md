@@ -152,6 +152,7 @@ Unit/integration tests use Vitest and live in `tests/` — don't mix the two.
 ```bash
 pnpm test:e2e:install   # one-time: browser binaries + system deps (sudo apt)
 pnpm seed:e2e           # one-time per DB: E2E users + quiz fixture data
+pnpm db:reset:e2e       # clean spec-created rows (courses/paths/disposable 2FA users)
 pnpm test:e2e           # full suite (setup project runs first)
 pnpm test:e2e --grep "quiz"          # filter by test name
 pnpm test:e2e e2e/accessibility      # run a subset directory

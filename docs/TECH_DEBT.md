@@ -216,15 +216,24 @@ server-side, but the questions themselves are visible in DevTools).
 **Remedy.** Treat as a future feature proposal, not current architecture. See
 [MISSING_FEATURES.md](MISSING_FEATURES.md).
 
-## 14. Shared dev DB accumulates e2e artifacts
+## 14. Shared dev DB accumulates e2e artifacts — ✅ RESOLVED (2026-12-10)
 
-**Problem.** E2E runs against the shared dev database; the course-create spec creates a course
-per run (id 76 observed), and learning-path specs can leave orphan rows. The DB is never reset
-between runs.
+> **Resolved:** `pnpm db:reset:e2e` (`scripts/reset-e2e-db.ts`) deletes
+> marker-matched rows only: courses created by `teacher-course-nav.spec.ts`
+> (slug prefix `e2e-created-course-`, children cascade), learning paths from
+> `admin/learning-paths.spec.ts`, and disposable `e2e-2fa-…@example.com`
+> accounts from `two-factor.spec.ts`. Seeded fixtures (the two E2E courses,
+> category, shared users, `e2e/e2e-fixtures.json`) are never touched, so no
+> re-seed is needed after a reset.
 
-**Remedy.** Acceptable for a test repo, but be aware fixture IDs (`e2e/e2e-fixtures.json`) always
-point at the *seeded* course (id 1). If you reset the dev DB, re-run `pnpm seed:e2e`. Consider a
-`pnpm db:reset:e2e` helper that truncates e2e-created rows.
+**Problem (historical).** E2E runs against the shared dev database; the
+course-create spec creates a course per run (id 76 observed), and learning-path
+specs can leave orphan rows. The DB is never reset between runs. Crashed runs
+also leave orphaned 2FA accounts (3 observed on 2026-12-10).
+
+**Remedy (historical).** Acceptable for a test repo, but be aware fixture IDs
+(`e2e/e2e-fixtures.json`) always point at the *seeded* course (id 1). If you
+reset the dev DB, re-run `pnpm seed:e2e`.
 
 ## 15. No CI security gate — ✅ RESOLVED (2026-12-10)
 
