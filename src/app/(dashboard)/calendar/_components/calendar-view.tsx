@@ -23,7 +23,7 @@ import { useTRPC } from "~/trpc/react";
 
 interface CalendarEvent {
   id: string;
-  type: "quiz" | "workshop" | "session";
+  type: "quiz" | "workshop" | "assignment" | "session";
   title: string;
   courseTitle: string;
   courseSlug: string | null;
@@ -39,6 +39,7 @@ const TYPE_META: Record<
 > = {
   quiz: { label: "Quiz", color: "blue", dot: "blue" },
   workshop: { label: "Workshop", color: "purple", dot: "purple" },
+  assignment: { label: "Assignment", color: "gold", dot: "gold" },
   session: { label: "Session", color: "green", dot: "green" },
 };
 
@@ -137,20 +138,19 @@ export function CalendarView() {
         </Col>
 
         <Col xs={24} lg={7}>
-          <Card
-            title={`Agenda — ${selected.format("MMM D, YYYY")}`}
-            extra={
-              <Space size={4} wrap>
-                {(Object.keys(TYPE_META) as CalendarEvent["type"][]).map(
-                  (type) => (
-                    <Tag color={TYPE_META[type].color} key={type}>
-                      {TYPE_META[type].label}
-                    </Tag>
-                  ),
-                )}
-              </Space>
-            }
-          >
+          {/* Legend lives in the card body, not the header `extra`: in the
+              narrow lg column the tags wrap and squeeze the title to zero
+              width. */}
+          <Card title={`Agenda — ${selected.format("MMM D, YYYY")}`}>
+            <Space size={4} wrap style={{ marginBottom: 12 }}>
+              {(Object.keys(TYPE_META) as CalendarEvent["type"][]).map(
+                (type) => (
+                  <Tag color={TYPE_META[type].color} key={type}>
+                    {TYPE_META[type].label}
+                  </Tag>
+                ),
+              )}
+            </Space>
             {selectedEvents.length === 0 ? (
               <Empty
                 image={Empty.PRESENTED_IMAGE_SIMPLE}
