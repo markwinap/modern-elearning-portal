@@ -139,7 +139,11 @@ workshop, activity, audit, category, enrollment, courseSession…) have no DB-ba
 Prioritize routers touched by the 2026-12-09 security work (quiz, workshop, wiki, message,
 file, gradebook, certificate) beyond the existing `authz.test.ts` coverage.
 
-## 6. In-memory rate limiter
+## 6. In-memory rate limiter — deferred by design (2026-12-10)
+
+> **Decision:** stays in-memory until a multi-instance deployment exists (Redis/Upstash
+> swap is a one-interface change when that happens). Single-instance Vercel/serverless
+> deployments are the current target; per-instance limits are acceptable there.
 
 **Problem.** `SlidingWindowRateLimiter` stores windows in a process-local `Map`. Multi-instance
 deployments (or serverless cold starts) get per-instance limits, and the store resets on restart.
