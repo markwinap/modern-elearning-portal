@@ -1,5 +1,6 @@
 import { activityRouter } from "~/server/api/routers/activityRouter";
 import { announcementRouter } from "~/server/api/routers/announcementRouter";
+import { assignmentRouter } from "~/server/api/routers/assignmentRouter";
 import { auditRouter } from "~/server/api/routers/auditRouter";
 import { categoryRouter } from "~/server/api/routers/categoryRouter";
 import { certificateRouter } from "~/server/api/routers/certificateRouter";
@@ -30,6 +31,7 @@ import { createCallerFactory, createTRPCRouter } from "~/server/api/trpc";
 
 export const appRouter = createTRPCRouter({
   user: userRouter,
+  assignment: assignmentRouter,
   audit: auditRouter,
   category: categoryRouter,
   certificate: certificateRouter,

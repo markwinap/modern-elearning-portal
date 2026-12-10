@@ -17,6 +17,7 @@ import { completionTypeEnum } from "./learning";
 
 // ─── Enums ────────────────────────────────────────────────────────────────────
 export const activityTypeEnum = pgEnum("activity_type", [
+  "assignment",
   "file",
   "lesson",
   "page",
@@ -25,6 +26,12 @@ export const activityTypeEnum = pgEnum("activity_type", [
   "url",
   "wiki",
   "workshop",
+]);
+
+export const assignmentLatePolicyEnum = pgEnum("assignment_late_policy", [
+  "accept_late",
+  "late_penalty",
+  "reject_late",
 ]);
 
 export const workshopPhaseEnum = pgEnum("workshop_phase", [
@@ -458,8 +465,56 @@ export const workshopAssessments = createTable(
   ],
 );
 
+// ─── Assignments (simple "hand in a document" activities) ────────────────────
+export const assignments = createTable("assignment", (d) => ({
+  activityId: d
+    .integer()
+    .primaryKey()
+    .references(() => activities.id, { onDelete: "cascade" }),
+  instructions: d.text(),
+  dueDate: d.timestamp({ withTimezone: true }),
+  latePolicy: assignmentLatePolicyEnum("late_policy")
+    .default("accept_late")
+    .notNull(),
+  // Null means unlimited resubmissions.
+  maxSubmissions: d.integer(),
+  updatedAt: d.timestamp({ withTimezone: true }).$onUpdate(() => new Date()),
+}));
+
+export const assignmentSubmissions = createTable(
+  "assignment_submission",
+  (d) => ({
+    id: d.integer().primaryKey().generatedByDefaultAsIdentity(),
+    assignmentActivityId: d
+      .integer()
+      .notNull()
+      .references(() => activities.id, { onDelete: "cascade" }),
+    userId: d
+      .text()
+      .notNull()
+      .references(() => user.id),
+    // Text and/or file submission — the router requires at least one.
+    content: d.text(),
+    attachmentKey: d.text(),
+    attachmentName: d.varchar({ length: 256 }),
+    isLate: d.boolean().default(false).notNull(),
+    submittedAt: d
+      .timestamp({ withTimezone: true })
+      .$defaultFn(() => new Date())
+      .notNull(),
+  }),
+  (t) => [
+    index("assignment_submission_activity_user_idx").on(
+      t.assignmentActivityId,
+      t.userId,
+    ),
+  ],
+);
+
 export type Activity = typeof activities.$inferSelect;
 
 export type QuizAttempt = typeof quizAttempts.$inferSelect;
 
 export type WorkshopSubmission = typeof workshopSubmissions.$inferSelect;
+
+export type AssignmentSubmission = typeof assignmentSubmissions.$inferSelect;

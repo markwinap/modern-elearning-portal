@@ -15,7 +15,7 @@ const MAX_RANGE_DAYS = 92;
 
 export interface CalendarEvent {
   id: string;
-  type: "quiz" | "workshop" | "session";
+  type: "quiz" | "workshop" | "assignment" | "session";
   title: string;
   courseTitle: string;
   courseSlug: string | null;
@@ -88,115 +88,151 @@ export const dashboardRouter = createTRPCRouter({
         eq(schema.courses.status, "published"),
       );
 
-      const [quizRows, workshopRows, sessionRows] = await Promise.all([
-        ctx.db
-          .select({
-            activityId: schema.activities.id,
-            title: schema.activities.title,
-            courseTitle: schema.courses.title,
-            courseSlug: schema.courses.slug,
-            availableUntil: schema.quizzes.availableUntil,
-          })
-          .from(schema.quizzes)
-          .innerJoin(
-            schema.activities,
-            eq(schema.quizzes.activityId, schema.activities.id),
-          )
-          .innerJoin(
-            schema.courseSections,
-            eq(schema.activities.sectionId, schema.courseSections.id),
-          )
-          .innerJoin(
-            schema.courses,
-            eq(schema.courseSections.courseId, schema.courses.id),
-          )
-          .innerJoin(
-            schema.enrollments,
-            and(
-              eq(schema.enrollments.courseId, schema.courses.id),
-              eq(schema.enrollments.userId, userId),
-            ),
-          )
-          .where(
-            and(
-              enrolledInPublished,
-              gte(schema.quizzes.availableUntil, from),
-              lte(schema.quizzes.availableUntil, to),
-            ),
-          ),
-        ctx.db
-          .select({
-            activityId: schema.activities.id,
-            title: schema.activities.title,
-            courseTitle: schema.courses.title,
-            courseSlug: schema.courses.slug,
-            submissionDeadline: schema.workshops.submissionDeadline,
-            assessmentDeadline: schema.workshops.assessmentDeadline,
-          })
-          .from(schema.workshops)
-          .innerJoin(
-            schema.activities,
-            eq(schema.workshops.activityId, schema.activities.id),
-          )
-          .innerJoin(
-            schema.courseSections,
-            eq(schema.activities.sectionId, schema.courseSections.id),
-          )
-          .innerJoin(
-            schema.courses,
-            eq(schema.courseSections.courseId, schema.courses.id),
-          )
-          .innerJoin(
-            schema.enrollments,
-            and(
-              eq(schema.enrollments.courseId, schema.courses.id),
-              eq(schema.enrollments.userId, userId),
-            ),
-          )
-          .where(
-            and(
-              enrolledInPublished,
-              or(
-                gte(schema.workshops.submissionDeadline, from),
-                gte(schema.workshops.assessmentDeadline, from),
+      const [quizRows, workshopRows, assignmentRows, sessionRows] =
+        await Promise.all([
+          ctx.db
+            .select({
+              activityId: schema.activities.id,
+              title: schema.activities.title,
+              courseTitle: schema.courses.title,
+              courseSlug: schema.courses.slug,
+              availableUntil: schema.quizzes.availableUntil,
+            })
+            .from(schema.quizzes)
+            .innerJoin(
+              schema.activities,
+              eq(schema.quizzes.activityId, schema.activities.id),
+            )
+            .innerJoin(
+              schema.courseSections,
+              eq(schema.activities.sectionId, schema.courseSections.id),
+            )
+            .innerJoin(
+              schema.courses,
+              eq(schema.courseSections.courseId, schema.courses.id),
+            )
+            .innerJoin(
+              schema.enrollments,
+              and(
+                eq(schema.enrollments.courseId, schema.courses.id),
+                eq(schema.enrollments.userId, userId),
+              ),
+            )
+            .where(
+              and(
+                enrolledInPublished,
+                gte(schema.quizzes.availableUntil, from),
+                lte(schema.quizzes.availableUntil, to),
               ),
             ),
-          ),
-        ctx.db
-          .select({
-            id: schema.courseSessions.id,
-            courseTitle: schema.courses.title,
-            courseSlug: schema.courses.slug,
-            dayOfWeek: schema.courseSessions.dayOfWeek,
-            startDate: schema.courseSessions.startDate,
-            endDate: schema.courseSessions.endDate,
-            startTime: schema.courseSessions.startTime,
-            location: schema.courseSessions.location,
-            classroom: schema.courseSessions.classroom,
-          })
-          .from(schema.courseSessions)
-          .innerJoin(
-            schema.courses,
-            eq(schema.courseSessions.courseId, schema.courses.id),
-          )
-          .innerJoin(
-            schema.enrollments,
-            and(
-              eq(schema.enrollments.courseId, schema.courses.id),
-              eq(schema.enrollments.userId, userId),
-            ),
-          )
-          .where(
-            and(
-              enrolledInPublished,
-              lte(schema.courseSessions.startDate, formatYMD(to)),
-              or(
-                isNull(schema.courseSessions.endDate),
-                gte(schema.courseSessions.endDate, formatYMD(from)),
+          ctx.db
+            .select({
+              activityId: schema.activities.id,
+              title: schema.activities.title,
+              courseTitle: schema.courses.title,
+              courseSlug: schema.courses.slug,
+              submissionDeadline: schema.workshops.submissionDeadline,
+              assessmentDeadline: schema.workshops.assessmentDeadline,
+            })
+            .from(schema.workshops)
+            .innerJoin(
+              schema.activities,
+              eq(schema.workshops.activityId, schema.activities.id),
+            )
+            .innerJoin(
+              schema.courseSections,
+              eq(schema.activities.sectionId, schema.courseSections.id),
+            )
+            .innerJoin(
+              schema.courses,
+              eq(schema.courseSections.courseId, schema.courses.id),
+            )
+            .innerJoin(
+              schema.enrollments,
+              and(
+                eq(schema.enrollments.courseId, schema.courses.id),
+                eq(schema.enrollments.userId, userId),
+              ),
+            )
+            .where(
+              and(
+                enrolledInPublished,
+                or(
+                  gte(schema.workshops.submissionDeadline, from),
+                  gte(schema.workshops.assessmentDeadline, from),
+                ),
               ),
             ),
-          ),
-      ]);
+          ctx.db
+            .select({
+              activityId: schema.activities.id,
+              title: schema.activities.title,
+              courseTitle: schema.courses.title,
+              courseSlug: schema.courses.slug,
+              dueDate: schema.assignments.dueDate,
+            })
+            .from(schema.assignments)
+            .innerJoin(
+              schema.activities,
+              eq(schema.assignments.activityId, schema.activities.id),
+            )
+            .innerJoin(
+              schema.courseSections,
+              eq(schema.activities.sectionId, schema.courseSections.id),
+            )
+            .innerJoin(
+              schema.courses,
+              eq(schema.courseSections.courseId, schema.courses.id),
+            )
+            .innerJoin(
+              schema.enrollments,
+              and(
+                eq(schema.enrollments.courseId, schema.courses.id),
+                eq(schema.enrollments.userId, userId),
+              ),
+            )
+            .where(
+              and(
+                enrolledInPublished,
+                gte(schema.assignments.dueDate, from),
+                lte(schema.assignments.dueDate, to),
+              ),
+            ),
+          ctx.db
+            .select({
+              id: schema.courseSessions.id,
+              courseTitle: schema.courses.title,
+              courseSlug: schema.courses.slug,
+              dayOfWeek: schema.courseSessions.dayOfWeek,
+              startDate: schema.courseSessions.startDate,
+              endDate: schema.courseSessions.endDate,
+              startTime: schema.courseSessions.startTime,
+              location: schema.courseSessions.location,
+              classroom: schema.courseSessions.classroom,
+            })
+            .from(schema.courseSessions)
+            .innerJoin(
+              schema.courses,
+              eq(schema.courseSessions.courseId, schema.courses.id),
+            )
+            .innerJoin(
+              schema.enrollments,
+              and(
+                eq(schema.enrollments.courseId, schema.courses.id),
+                eq(schema.enrollments.userId, userId),
+              ),
+            )
+            .where(
+              and(
+                enrolledInPublished,
+                lte(schema.courseSessions.startDate, formatYMD(to)),
+                or(
+                  isNull(schema.courseSessions.endDate),
+                  gte(schema.courseSessions.endDate, formatYMD(from)),
+                ),
+              ),
+            ),
+        ]);
 
       const events: CalendarEvent[] = [];
 
@@ -251,6 +287,23 @@ export const dashboardRouter = createTRPCRouter({
               : null,
           });
         }
+      }
+
+      for (const row of assignmentRows) {
+        if (!row.dueDate) continue;
+        events.push({
+          id: `assignment-${row.activityId}-${formatYMD(row.dueDate)}`,
+          type: "assignment",
+          title: row.title,
+          courseTitle: row.courseTitle,
+          courseSlug: row.courseSlug,
+          date: formatYMD(row.dueDate),
+          time: null,
+          meta: "Assignment due",
+          href: row.courseSlug
+            ? `/courses/${row.courseSlug}/learn/${row.activityId}`
+            : null,
+        });
       }
 
       for (const row of sessionRows) {

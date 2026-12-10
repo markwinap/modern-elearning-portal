@@ -148,6 +148,13 @@
       "when": 1796875800299,
       "tag": "0020_milky_kitty_pryde",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796878887255,
+      "tag": "0021_clever_dark_phoenix",
+      "breakpoints": true
     }
   ]
 }

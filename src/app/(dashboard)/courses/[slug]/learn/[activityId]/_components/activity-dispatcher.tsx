@@ -8,6 +8,7 @@ import { CheckCircleOutlined } from "@ant-design/icons";
 
 import { type LessonGraph } from "~/lib/activity-content";
 import type { ClientQuizQuestion } from "~/lib/quiz";
+import { AssignmentViewer } from "./assignment-viewer";
 import { FileViewer } from "./file-viewer";
 import { LessonViewer } from "./lesson-viewer";
 import { PageViewer } from "./page-viewer";
@@ -156,7 +157,8 @@ export function ActivityDispatcher({
       isCompleted ||
       activity.type === "quiz" ||
       activity.type === "lesson" ||
-      activity.type === "workshop"
+      activity.type === "workshop" ||
+      activity.type === "assignment"
     )
       return false;
     return (
@@ -265,6 +267,14 @@ export function ActivityDispatcher({
 
         {activity.type === "workshop" && (
           <WorkshopViewer
+            activityId={activity.id}
+            isCompleted={isCompleted}
+            onComplete={handleMarkComplete}
+          />
+        )}
+
+        {activity.type === "assignment" && (
+          <AssignmentViewer
             activityId={activity.id}
             isCompleted={isCompleted}
             onComplete={handleMarkComplete}

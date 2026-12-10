@@ -1,9 +1,16 @@
 import "dotenv/config";
 
-import { like, or } from "drizzle-orm";
+import { eq, inArray, like, or } from "drizzle-orm";
 
 import { db } from "~/server/db";
-import { courses, learningPaths, user } from "~/server/db/schema";
+import {
+  activities,
+  assignmentSubmissions,
+  courseSections,
+  courses,
+  learningPaths,
+  user,
+} from "~/server/db/schema";
 
 /**
  * Removes rows that E2E specs create at runtime (TECH_DEBT §14).
@@ -20,6 +27,9 @@ import { courses, learningPaths, user } from "~/server/db/schema";
  *   "E2E Learning Path …").
  * - disposable two-factor accounts created by `two-factor.spec.ts` (emails
  *   `e2e-2fa-…@example.com`); auth rows cascade with the user.
+ * - assignment submissions on the seeded "E2E Assignment" activity (the
+ *   submission spec resubmits on every run; the seeded activity itself is
+ *   never touched).
  *
  * Seeded fixtures are never touched: the "E2E Quiz Course" / "E2E Access
  * Course" (slug-matched in seed-e2e.ts), the "E2E Category", the shared
@@ -53,10 +63,29 @@ async function main() {
     .where(like(user.email, "e2e-2fa-%@example.com"))
     .returning({ id: user.id, email: user.email });
 
+  // Submissions on the seeded assignment activity (student spec resubmits
+  // each run; the seeded activity and its config stay untouched).
+  const seededAssignmentActivities = await db
+    .select({ id: activities.id })
+    .from(activities)
+    .innerJoin(courseSections, eq(activities.sectionId, courseSections.id))
+    .innerJoin(courses, eq(courseSections.courseId, courses.id))
+    .where(eq(courses.slug, "e2e-quiz-course"));
+  const deletedSubmissions = await db
+    .delete(assignmentSubmissions)
+    .where(
+      inArray(
+        assignmentSubmissions.assignmentActivityId,
+        seededAssignmentActivities.map((row) => row.id),
+      ),
+    )
+    .returning({ id: assignmentSubmissions.id });
+
   console.log(
     `E2E reset complete: ${deletedCourses.length} course(s), ` +
       `${deletedPaths.length} learning path(s), ` +
-      `${deletedUsers.length} disposable 2FA user(s) removed.`,
+      `${deletedUsers.length} disposable 2FA user(s), ` +
+      `${deletedSubmissions.length} assignment submission(s) removed.`,
   );
   for (const row of deletedCourses) {
     console.log(`  course #${row.id}: ${row.title}`);

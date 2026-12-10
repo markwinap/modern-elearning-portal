@@ -3,7 +3,7 @@
 import { afterAll, describe, expect, it } from "vitest";
 
 import { db } from "~/server/db";
-import { courseSessions, workshops } from "~/server/db/schema";
+import { assignments, courseSessions, workshops } from "~/server/db/schema";
 import {
   createTestActivity,
   createTestCourse,
@@ -37,7 +37,7 @@ describe("dashboardRouter calendar integration", () => {
     await deleteTestUsers(resourceIds.users);
   });
 
-  it("returns quiz, workshop, and session events for enrolled students", async () => {
+  it("returns quiz, workshop, assignment, and session events for enrolled students", async () => {
     const teacher = await createTestUser({ role: "teacher" });
     const student = await createTestUser({ role: "student" });
     resourceIds.users.push(teacher.id, student.id);
@@ -65,6 +65,17 @@ describe("dashboardRouter calendar integration", () => {
       activityId: workshopActivity.id,
       submissionDeadline: daysFromNow(10),
       assessmentDeadline: daysFromNow(20),
+    });
+
+    // Assignment due in 15 days.
+    const assignmentActivity = await createTestActivity(
+      section.id,
+      "assignment",
+      { title: "Calendar Assignment" },
+    );
+    await db.insert(assignments).values({
+      activityId: assignmentActivity.id,
+      dueDate: daysFromNow(15),
     });
 
     // Weekly session on the weekday 3 days out, running through day 12 —
@@ -103,6 +114,17 @@ describe("dashboardRouter calendar integration", () => {
     expect(
       workshopEvents.every((event) => event.title === "Calendar Workshop"),
     ).toBe(true);
+
+    const assignmentEvents = events.filter(
+      (event) => event.type === "assignment",
+    );
+    expect(assignmentEvents).toHaveLength(1);
+    expect(assignmentEvents[0]?.title).toBe("Calendar Assignment");
+    expect(assignmentEvents[0]?.date).toBe(ymd(daysFromNow(15)));
+    expect(assignmentEvents[0]?.meta).toBe("Assignment due");
+    expect(assignmentEvents[0]?.href).toBe(
+      `/courses/${course.slug}/learn/${assignmentActivity.id}`,
+    );
 
     const sessionEvents = events.filter((event) => event.type === "session");
     expect(sessionEvents).toHaveLength(2);

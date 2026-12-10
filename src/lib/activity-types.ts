@@ -1,4 +1,5 @@
 export const ACTIVITY_TYPES = [
+  { value: "assignment", label: "Assignment" },
   { value: "lesson", label: "Lesson" },
   { value: "quiz", label: "Quiz" },
   { value: "page", label: "Page" },
@@ -12,6 +13,7 @@ export const ACTIVITY_TYPES = [
 export type ActivityType = (typeof ACTIVITY_TYPES)[number]["value"];
 
 export const ACTIVITY_TYPE_COLORS: Record<ActivityType, string> = {
+  assignment: "gold",
   lesson: "blue",
   quiz: "red",
   page: "green",

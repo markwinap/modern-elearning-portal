@@ -16,6 +16,8 @@ import {
 } from "./communication";
 import {
   activities,
+  assignmentSubmissions,
+  assignments,
   fileResources,
   lessonNodes,
   pages,
@@ -138,6 +140,10 @@ export const activitiesRelations = relations(activities, ({ one, many }) => ({
   workshop: one(workshops, {
     fields: [activities.id],
     references: [workshops.activityId],
+  }),
+  assignment: one(assignments, {
+    fields: [activities.id],
+    references: [assignments.activityId],
   }),
 }));
 
@@ -278,6 +284,28 @@ export const workshopAssessmentsRelations = relations(
     }),
     assessor: one(user, {
       fields: [workshopAssessments.assessorId],
+      references: [user.id],
+    }),
+  }),
+);
+
+export const assignmentsRelations = relations(assignments, ({ one, many }) => ({
+  activity: one(activities, {
+    fields: [assignments.activityId],
+    references: [activities.id],
+  }),
+  submissions: many(assignmentSubmissions),
+}));
+
+export const assignmentSubmissionsRelations = relations(
+  assignmentSubmissions,
+  ({ one }) => ({
+    assignment: one(activities, {
+      fields: [assignmentSubmissions.assignmentActivityId],
+      references: [activities.id],
+    }),
+    user: one(user, {
+      fields: [assignmentSubmissions.userId],
       references: [user.id],
     }),
   }),

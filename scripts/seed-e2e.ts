@@ -8,6 +8,7 @@ import { auth } from "~/server/better-auth";
 import { db } from "~/server/db";
 import {
   activities,
+  assignments,
   categories,
   courseSections,
   courses,
@@ -268,6 +269,47 @@ async function main() {
     ]);
   }
 
+  console.log("Creating E2E assignment activity...");
+  const existingAssignmentActivity = await db
+    .select()
+    .from(activities)
+    .where(
+      and(
+        eq(activities.sectionId, sectionRow.id),
+        eq(activities.title, "E2E Assignment"),
+      ),
+    );
+  const assignmentActivityRow =
+    existingAssignmentActivity[0] ??
+    (
+      await db
+        .insert(activities)
+        .values({
+          sectionId: sectionRow.id,
+          type: "assignment",
+          title: "E2E Assignment",
+          order: 2,
+          visible: true,
+          gradable: true,
+          completionType: "submit",
+        })
+        .returning()
+    )[0];
+  if (!assignmentActivityRow) {
+    throw new Error("Failed to seed assignment activity");
+  }
+
+  await db
+    .insert(assignments)
+    .values({
+      activityId: assignmentActivityRow.id,
+      instructions: "Write a short reflection on the course material.",
+      // A week out so seeded runs are comfortably on time.
+      dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000),
+      latePolicy: "accept_late",
+    })
+    .onConflictDoNothing({ target: assignments.activityId });
+
   const existingEnrollment = await db
     .select()
     .from(enrollments)
@@ -320,6 +362,7 @@ async function main() {
     courseId: courseRow.id,
     courseSlug: courseRow.slug,
     activityId: activityRow.id,
+    assignmentActivityId: assignmentActivityRow.id,
     accessCourseId: accessCourseRow.id,
     accessKey,
     studentId: student.id,
@@ -329,6 +372,7 @@ async function main() {
   console.log("E2E seed complete.");
   console.log(`  Course id: ${courseRow.id}`);
   console.log(`  Activity id: ${activityRow.id}`);
+  console.log(`  Assignment activity id: ${assignmentActivityRow.id}`);
   console.log(`  Access-key course id: ${accessCourseRow.id}`);
   console.log(`  Student id: ${student.id}`);
 }

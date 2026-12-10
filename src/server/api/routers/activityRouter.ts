@@ -157,6 +157,7 @@ export const activityRouter = createTRPCRouter({
         sectionId: z.number().int(),
         title: z.string().min(1).max(256),
         type: z.enum([
+          "assignment",
           "lesson",
           "quiz",
           "page",

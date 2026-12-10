@@ -10,6 +10,7 @@ import { ReleaseRuleBuilder } from "~/components/drip/release-rule-builder";
 import { ActivityBadge } from "~/components/ui/activity-badge";
 import { type LessonGraph } from "~/lib/activity-content";
 import type { TeacherQuizQuestion } from "~/lib/quiz";
+import { AssignmentEditor } from "./assignment-editor";
 import { FileEditor } from "./file-editor";
 import { LessonEditor } from "./lesson-editor";
 import { PageEditor } from "./page-editor";
@@ -180,6 +181,10 @@ export function ActivityEditor({
 
       {activity.type === "workshop" && (
         <WorkshopEditor activityId={activity.id} />
+      )}
+
+      {activity.type === "assignment" && (
+        <AssignmentEditor activityId={activity.id} />
       )}
     </Space>
   );

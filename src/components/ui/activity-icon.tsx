@@ -1,6 +1,7 @@
 "use client";
 
 import {
+  FileDoneOutlined,
   FileOutlined,
   LinkOutlined,
   PlayCircleOutlined,
@@ -15,6 +16,8 @@ interface Props {
 
 export function ActivityIcon({ type }: Props) {
   switch (type) {
+    case "assignment":
+      return <FileDoneOutlined />;
     case "lesson":
       return <PlayCircleOutlined />;
     case "quiz":

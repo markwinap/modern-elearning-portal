@@ -26,7 +26,7 @@ export interface ContinueLearningItem {
 
 export interface DeadlineItem {
   id: number;
-  type: "quiz" | "workshop" | "session";
+  type: "quiz" | "workshop" | "assignment" | "session";
   title: string;
   courseTitle: string;
   courseSlug: string | null;
@@ -216,6 +216,43 @@ export async function getUpcomingDeadlines(
       ),
     );
 
+  const assignmentDeadlines = await db
+    .select({
+      id: schema.activities.id,
+      title: schema.activities.title,
+      courseTitle: schema.courses.title,
+      courseSlug: schema.courses.slug,
+      dueDate: schema.assignments.dueDate,
+    })
+    .from(schema.assignments)
+    .innerJoin(
+      schema.activities,
+      eq(schema.assignments.activityId, schema.activities.id),
+    )
+    .innerJoin(
+      schema.courseSections,
+      eq(schema.activities.sectionId, schema.courseSections.id),
+    )
+    .innerJoin(
+      schema.courses,
+      eq(schema.courseSections.courseId, schema.courses.id),
+    )
+    .innerJoin(
+      schema.enrollments,
+      and(
+        eq(schema.enrollments.courseId, schema.courses.id),
+        eq(schema.enrollments.userId, userId),
+      ),
+    )
+    .where(
+      and(
+        eq(schema.enrollments.status, "active"),
+        eq(schema.courses.status, "published"),
+        gte(schema.assignments.dueDate, now),
+        lte(schema.assignments.dueDate, twoWeeksFromNow),
+      ),
+    );
+
   const sessionDeadlines = await db
     .select({
       id: schema.courseSessions.id,
@@ -285,6 +322,19 @@ export async function getUpcomingDeadlines(
         meta: label,
       });
     }
+  }
+
+  for (const row of assignmentDeadlines) {
+    if (!row.dueDate) continue;
+    items.push({
+      id: row.id,
+      type: "assignment",
+      title: row.title,
+      courseTitle: row.courseTitle,
+      courseSlug: row.courseSlug,
+      dueAt: row.dueDate,
+      meta: "Assignment due",
+    });
   }
 
   for (const row of sessionDeadlines) {

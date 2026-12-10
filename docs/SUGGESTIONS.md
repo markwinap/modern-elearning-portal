@@ -80,7 +80,12 @@
 
 ## Priority 4 — product features (pick per roadmap)
 
-16. General assignments activity (deadline/late policy) — MISSING_FEATURES §1.
+16. ✅ **General assignments activity** — **done 2026-12-10**: new `"assignment"`
+    activity type with instructions, due date, late policy (accept / accept-with-penalty /
+    reject), optional submission cap, and file attachments (Vercel Blob, 10 MB docs/images);
+    learners submit text and/or files and see grades + feedback (grading reuses the
+    gradebook, which notifies); due dates feed the learner calendar + dashboard deadlines.
+    Teacher settings + submissions table with inline grading. MISSING_FEATURES §1.
 17. ✅ **Bulk roster CSV import + gradebook export** — **done 2026-12-10**:
     `enrollment.importRoster` (CSV `email[,name]` → existing accounts, capacity-aware,
     per-row errors, `roster_enrolled` notifications, audit log) + "Import Roster" modal

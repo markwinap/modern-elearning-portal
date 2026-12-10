@@ -129,7 +129,14 @@ export async function createTestSection(
 
 export async function createTestActivity(
   sectionId: number,
-  type: "quiz" | "page" | "lesson" | "file" | "text_media" | "url" = "quiz",
+  type:
+    | "quiz"
+    | "page"
+    | "lesson"
+    | "file"
+    | "text_media"
+    | "url"
+    | "assignment" = "quiz",
   overrides: Partial<{
     title: string;
     gradable: boolean;
@@ -144,7 +151,8 @@ export async function createTestActivity(
       sectionId,
       title: overrides.title ?? `Test ${type}`,
       type,
-      gradable: overrides.gradable ?? type === "quiz",
+      gradable:
+        overrides.gradable ?? (type === "quiz" || type === "assignment"),
       completionType,
     })
     .returning();
