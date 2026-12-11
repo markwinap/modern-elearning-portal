@@ -27,6 +27,19 @@ export function assertOwnerOrAdmin(
   }
 }
 
+/**
+ * Pure boolean form of the ownership check: is the caller the resource's
+ * teacher/owner or an admin? Use when procedures need to *branch* on
+ * ownership (masking answer keys, conditional access) rather than abort.
+ * For the throwing form, use `assertOwnerOrAdmin`.
+ */
+export function isOwnerOrAdmin(
+  ctx: CallerContext,
+  ownerId: string | undefined,
+) {
+  return ownerId === ctx.session.user.id || ctx.session.user.role === "admin";
+}
+
 export interface CallerContext {
   session: { user: { id: string; role?: string | null } };
 }

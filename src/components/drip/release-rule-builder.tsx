@@ -69,6 +69,7 @@ export function ReleaseRuleBuilder({ target, targetId }: Props) {
             sectionId: targetId,
           }),
         }),
+      onError: (error) => void message.error(error.message),
     }),
   );
   const activityMutation = useMutation(
@@ -79,6 +80,7 @@ export function ReleaseRuleBuilder({ target, targetId }: Props) {
             activityId: targetId,
           }),
         }),
+      onError: (error) => void message.error(error.message),
     }),
   );
   function save({ rules = [] }: { rules: RuleForm[] }) {

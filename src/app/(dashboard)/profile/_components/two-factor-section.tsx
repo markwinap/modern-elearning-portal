@@ -189,7 +189,7 @@ export function TwoFactorSection() {
         open={modalOpen}
         onCancel={closeModal}
         footer={null}
-        destroyOnClose
+        destroyOnHidden
       >
         {error && (
           <Alert

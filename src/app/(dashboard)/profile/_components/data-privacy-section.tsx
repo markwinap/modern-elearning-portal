@@ -137,7 +137,7 @@ export function DataPrivacySection({ role }: Props) {
         open={modalOpen}
         onCancel={() => setModalOpen(false)}
         footer={null}
-        destroyOnClose
+        destroyOnHidden
       >
         {error && (
           <Alert

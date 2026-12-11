@@ -2,6 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { and, asc, desc, eq, ilike, sql } from "drizzle-orm";
 import { z } from "zod";
 
+import { isOwnerOrAdmin } from "~/server/api/ownership";
 import {
   adminProcedure,
   assertOwnerOrAdmin,
@@ -121,9 +122,7 @@ export const courseRouter = createTRPCRouter({
 
       // Draft/archived courses are only visible to their teacher and admins
       // (this procedure backs the /teach management pages).
-      const isOwner =
-        ctx.session.user.role === "admin" ||
-        course.teacherId === ctx.session.user.id;
+      const isOwner = isOwnerOrAdmin(ctx, course.teacherId);
       if (course.status !== "published" && !isOwner) {
         throw new TRPCError({ code: "NOT_FOUND" });
       }

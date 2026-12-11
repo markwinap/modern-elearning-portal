@@ -1,6 +1,7 @@
 "use client";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTRPC } from "~/trpc/react";
+import { formatDateForInput } from "~/lib/dates";
 
 import { useState } from "react";
 import {
@@ -204,11 +205,6 @@ export function QuizEditor({
         ? new Date(values.availableUntil).toISOString()
         : null,
     });
-  }
-
-  function formatDateForInput(d: Date): string {
-    const pad = (n: number) => n.toString().padStart(2, "0");
-    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
   }
 
   function closeQuestionModal() {

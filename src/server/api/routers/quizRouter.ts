@@ -37,6 +37,7 @@ import {
   assertActivityOwnership,
   assertEnrolled,
   getActivityCourse,
+  isOwnerOrAdmin,
 } from "~/server/api/ownership";
 import {
   assertOwnerOrAdmin,
@@ -149,8 +150,7 @@ export const quizRouter = createTRPCRouter({
       // Only the course owner/admin (or another teacher managing the course)
       // may see the answer key; students get questions without `correctAnswer`.
       const { teacherId } = await getActivityCourse(ctx.db, input.activityId);
-      const isOwner =
-        ctx.session.user.role === "admin" || teacherId === ctx.session.user.id;
+      const isOwner = isOwnerOrAdmin(ctx, teacherId);
       if (isOwner) return questions;
 
       // Strip the answer key for everyone else (students, other teachers).

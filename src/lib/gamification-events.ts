@@ -1,41 +1,47 @@
-import { z } from "zod";
+/**
+ * Gamification event shapes.
+ *
+ * These are plain types (not zod schemas): the only consumer is
+ * `processGamificationEvent` in `~/server/lib/gamification`, which narrows on
+ * `event.type` in a switch. The event payloads are constructed inline at the
+ * call sites (progress/quiz/gamification routers), so runtime schema
+ * validation is unnecessary here — the discriminated union gives compile-time
+ * safety where it matters.
+ */
 
-export const activityCompletedEventSchema = z.object({
-  type: z.literal("activity_completed"),
-  activityId: z.number().int(),
-  courseId: z.number().int(),
-});
+export interface ActivityCompletedEvent {
+  type: "activity_completed";
+  activityId: number;
+  courseId: number;
+}
 
-export const quizPassedEventSchema = z.object({
-  type: z.literal("quiz_passed"),
-  activityId: z.number().int(),
-  courseId: z.number().int(),
-  attemptId: z.number().int(),
-  score: z.number().int(),
-  maxScore: z.number().int(),
-});
+export interface QuizPassedEvent {
+  type: "quiz_passed";
+  activityId: number;
+  courseId: number;
+  attemptId: number;
+  score: number;
+  maxScore: number;
+}
 
-export const courseCompletedEventSchema = z.object({
-  type: z.literal("course_completed"),
-  courseId: z.number().int(),
-});
+export interface CourseCompletedEvent {
+  type: "course_completed";
+  courseId: number;
+}
 
-export const skillAttainedEventSchema = z.object({
-  type: z.literal("skill_attained"),
-  skillId: z.number().int(),
-});
+export interface SkillAttainedEvent {
+  type: "skill_attained";
+  skillId: number;
+}
 
-export const dailyLoginEventSchema = z.object({
-  type: z.literal("daily_login"),
-  date: z.string().date(),
-});
+export interface DailyLoginEvent {
+  type: "daily_login";
+  date: string;
+}
 
-export const gamificationEventSchema = z.discriminatedUnion("type", [
-  activityCompletedEventSchema,
-  quizPassedEventSchema,
-  courseCompletedEventSchema,
-  skillAttainedEventSchema,
-  dailyLoginEventSchema,
-]);
-
-export type GamificationEvent = z.infer<typeof gamificationEventSchema>;
+export type GamificationEvent =
+  | ActivityCompletedEvent
+  | QuizPassedEvent
+  | CourseCompletedEvent
+  | SkillAttainedEvent
+  | DailyLoginEvent;

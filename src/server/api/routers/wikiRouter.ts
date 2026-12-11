@@ -12,6 +12,7 @@ import {
   protectedProcedure,
   teacherProcedure,
 } from "~/server/api/trpc";
+import { wikiPageFormSchema } from "~/lib/activity-content";
 import { wikiPages, wikiRevisions } from "~/server/db/schema";
 
 type DB = typeof db;
@@ -56,14 +57,7 @@ export const wikiRouter = createTRPCRouter({
 
   /** Create or update a wiki page (course teacher/admin only). */
   upsertPage: teacherProcedure
-    .input(
-      z.object({
-        id: z.number().int().optional(),
-        activityId: z.number().int(),
-        title: z.string().min(1).max(256),
-        content: z.string(),
-      }),
-    )
+    .input(wikiPageFormSchema)
     .mutation(async ({ ctx, input }) => {
       if (input.id) {
         // Update existing page — ownership is checked against the page's

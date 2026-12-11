@@ -2,7 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { and, desc, eq, gt, isNull, lte, or } from "drizzle-orm";
 import { z } from "zod";
 
-import { assertEnrolled } from "~/server/api/ownership";
+import { assertEnrolled, isOwnerOrAdmin } from "~/server/api/ownership";
 import {
   assertOwnerOrAdmin,
   createTRPCRouter,
@@ -37,9 +37,7 @@ export const announcementRouter = createTRPCRouter({
         .limit(1);
       if (!course) throw new TRPCError({ code: "NOT_FOUND" });
 
-      const isStaff =
-        ctx.session.user.role === "admin" ||
-        course.teacherId === ctx.session.user.id;
+      const isStaff = isOwnerOrAdmin(ctx, course.teacherId);
       const now = new Date();
       const visible = and(
         or(

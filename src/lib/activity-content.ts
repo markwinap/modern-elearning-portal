@@ -36,7 +36,7 @@ export const EMPTY_LESSON_GRAPH: LessonGraph = {
   ],
 };
 
-// ─── Wiki page form (mirrors wikiRouter.upsertPage) ───────────────────────────
+// ─── Wiki page form (input schema for wikiRouter.upsertPage) ──────────────────
 
 export const wikiPageFormSchema = z.object({
   id: z.number().int().optional(),

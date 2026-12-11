@@ -21,6 +21,7 @@ import { EyeOutlined, SaveOutlined } from "@ant-design/icons";
 import { useTRPC, type RouterOutputs } from "~/trpc/react";
 import { MarkdownEditor } from "~/components/ui/markdown-editor";
 import { MarkdownPreview } from "~/components/ui/markdown-preview";
+import { formatDateForInput, parseInputDate } from "~/lib/dates";
 
 type Submission = RouterOutputs["assignment"]["listSubmissions"][number];
 type AssignmentSettingsData = RouterOutputs["assignment"]["getAssignment"];
@@ -34,22 +35,6 @@ const LATE_POLICIES = [
   { value: "late_penalty", label: "Accept late (with penalty)" },
   { value: "reject_late", label: "Reject late submissions" },
 ];
-
-function formatDateForInput(d: Date): string {
-  const year = d.getFullYear().toString().padStart(4, "0");
-  const month = (d.getMonth() + 1).toString().padStart(2, "0");
-  const day = d.getDate().toString().padStart(2, "0");
-  const hours = d.getHours().toString().padStart(2, "0");
-  const minutes = d.getMinutes().toString().padStart(2, "0");
-  return `${year}-${month}-${day}T${hours}:${minutes}`;
-}
-
-function parseInputDate(value: string | undefined): Date | undefined {
-  if (!value) return undefined;
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return undefined;
-  return d;
-}
 
 interface SettingsCardProps {
   activityId: number;

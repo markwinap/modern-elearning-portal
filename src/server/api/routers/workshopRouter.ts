@@ -6,6 +6,7 @@ import {
   assertActivityAccess,
   assertEnrolled,
   getActivityCourse,
+  isOwnerOrAdmin,
 } from "~/server/api/ownership";
 import {
   assertOwnerOrAdmin,
@@ -367,8 +368,7 @@ export const workshopRouter = createTRPCRouter({
         ctx.db,
         submission.workshopActivityId,
       );
-      const isOwner =
-        ctx.session.user.role === "admin" || teacherId === ctx.session.user.id;
+      const isOwner = isOwnerOrAdmin(ctx, teacherId);
 
       const [workshop] = await ctx.db
         .select({ phase: workshops.phase })
@@ -453,8 +453,7 @@ export const workshopRouter = createTRPCRouter({
         ctx.db,
         submission.workshopActivityId,
       );
-      const isOwner =
-        ctx.session.user.role === "admin" || teacherId === ctx.session.user.id;
+      const isOwner = isOwnerOrAdmin(ctx, teacherId);
       const isSubmitter = submission.userId === ctx.session.user.id;
       if (!isOwner && !isSubmitter) {
         await assertEnrolled(ctx.db, ctx, courseId);

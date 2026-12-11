@@ -2,7 +2,7 @@
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useTRPC } from "~/trpc/react";
 
-import { Card, Select, Space, Switch, Typography } from "antd";
+import { App, Card, Select, Space, Switch, Typography } from "antd";
 import { ArrowLeftOutlined } from "@ant-design/icons";
 import Link from "next/link";
 
@@ -78,6 +78,7 @@ export function ActivityEditor({
 }: Props) {
   const trpc = useTRPC();
   const queryClient = useQueryClient();
+  const { message } = App.useApp();
   const { data: categories = [] } = useQuery(
     trpc.gradebook.listCategories.queryOptions({
       courseId,
@@ -90,6 +91,7 @@ export function ActivityEditor({
           queryKey: trpc.activity.getById.queryKey({ id: activity.id }),
         });
       },
+      onError: (error) => void message.error(error.message),
     }),
   );
 
