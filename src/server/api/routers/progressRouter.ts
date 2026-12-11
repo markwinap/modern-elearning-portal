@@ -277,29 +277,4 @@ export const progressRouter = createTRPCRouter({
         .orderBy(desc(activityProgress.firstViewedAt))
         .limit(input.limit);
     }),
-
-  updateCourseProgress: protectedProcedure
-    .input(
-      z.object({
-        courseId: z.number().int(),
-        progressPct: z.number().min(0).max(100),
-      }),
-    )
-    .mutation(async ({ ctx, input }) => {
-      await ctx.db
-        .insert(courseProgress)
-        .values({
-          courseId: input.courseId,
-          userId: ctx.session.user.id,
-          progressPct: input.progressPct,
-          completedAt: input.progressPct >= 100 ? new Date() : null,
-        })
-        .onConflictDoUpdate({
-          target: [courseProgress.userId, courseProgress.courseId],
-          set: {
-            progressPct: input.progressPct,
-            completedAt: input.progressPct >= 100 ? new Date() : null,
-          },
-        });
-    }),
 });

@@ -57,7 +57,7 @@ interface Course {
   instructorBio: string | null;
   status: string;
   maxEnrollments: number | null;
-  accessKey: string | null;
+  accessKeyRequired: boolean;
   locationType: "online" | "onsite";
   siteLocation: string | null;
   classroom: string | null;
@@ -115,7 +115,7 @@ export function CourseDetailClient({ course, enrollment }: Props) {
   );
 
   function handleEnroll() {
-    if (course.accessKey) {
+    if (course.accessKeyRequired) {
       setAccessKeyModalOpen(true);
     } else {
       enrollMutation.mutate({ courseId: course.id });
@@ -247,7 +247,7 @@ export function CourseDetailClient({ course, enrollment }: Props) {
                   disabled={isPending}
                 >
                   {isRejected ? "Re-apply" : "Enroll Now"}
-                  {course.accessKey ? " (Access Key Required)" : ""}
+                  {course.accessKeyRequired ? " (Access Key Required)" : ""}
                 </Button>
               )}
 

@@ -3,6 +3,7 @@ import { and, desc, eq } from "drizzle-orm";
 import { z } from "zod";
 
 import {
+  assertActivityAccess,
   assertActivityOwnership,
   assertEnrolled,
   getActivityCourse,
@@ -21,10 +22,11 @@ import {
 } from "~/server/db/schema";
 
 export const assignmentRouter = createTRPCRouter({
-  /** Get assignment settings (any signed-in user; settings are non-sensitive). */
+  /** Get assignment settings (course teacher/admin or enrolled learners). */
   getAssignment: protectedProcedure
     .input(z.object({ activityId: z.number().int() }))
     .query(async ({ ctx, input }) => {
+      await assertActivityAccess(ctx.db, ctx, input.activityId);
       const [assignment] = await ctx.db
         .select()
         .from(assignments)

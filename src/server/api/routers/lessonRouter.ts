@@ -3,6 +3,7 @@ import { eq } from "drizzle-orm";
 import { z } from "zod";
 
 import { lessonGraphSchema } from "~/lib/activity-content";
+import { assertActivityAccess } from "~/server/api/ownership";
 import {
   assertOwnerOrAdmin,
   createTRPCRouter,
@@ -17,10 +18,11 @@ import {
 } from "~/server/db/schema";
 
 export const lessonRouter = createTRPCRouter({
-  /** Get the flow graph for a lesson activity. */
+  /** Get the flow graph for a lesson activity (course teacher/admin or enrolled learners). */
   getGraph: protectedProcedure
     .input(z.object({ activityId: z.number().int() }))
     .query(async ({ ctx, input }) => {
+      await assertActivityAccess(ctx.db, ctx, input.activityId);
       const [row] = await ctx.db
         .select()
         .from(lessonNodes)

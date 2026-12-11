@@ -2,7 +2,10 @@ import { TRPCError } from "@trpc/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
-import { assertActivityOwnership } from "~/server/api/ownership";
+import {
+  assertActivityAccess,
+  assertActivityOwnership,
+} from "~/server/api/ownership";
 import {
   assertOwnerOrAdmin,
   createTRPCRouter,
@@ -17,10 +20,11 @@ import {
 } from "~/server/db/schema";
 
 export const fileRouter = createTRPCRouter({
-  /** Get file resource for an activity. */
+  /** Get file resource for an activity (course teacher/admin or enrolled learners). */
   getByActivity: protectedProcedure
     .input(z.object({ activityId: z.number().int() }))
     .query(async ({ ctx, input }) => {
+      await assertActivityAccess(ctx.db, ctx, input.activityId);
       const [file] = await ctx.db
         .select()
         .from(fileResources)

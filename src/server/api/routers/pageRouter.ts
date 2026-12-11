@@ -2,6 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { eq } from "drizzle-orm";
 import { z } from "zod";
 
+import { assertActivityAccess } from "~/server/api/ownership";
 import {
   assertOwnerOrAdmin,
   createTRPCRouter,
@@ -11,10 +12,11 @@ import {
 import { activities, courses, courseSections, pages } from "~/server/db/schema";
 
 export const pageRouter = createTRPCRouter({
-  /** Get page content for an activity. */
+  /** Get page content for an activity (course teacher/admin or enrolled learners). */
   getByActivity: protectedProcedure
     .input(z.object({ activityId: z.number().int() }))
     .query(async ({ ctx, input }) => {
+      await assertActivityAccess(ctx.db, ctx, input.activityId);
       const [page] = await ctx.db
         .select()
         .from(pages)

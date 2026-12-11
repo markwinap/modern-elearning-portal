@@ -33,6 +33,7 @@ import {
   sumRecommendedDurationMins,
 } from "~/lib/insight-utils";
 import {
+  assertActivityAccess,
   assertActivityOwnership,
   assertEnrolled,
   getActivityCourse,
@@ -59,10 +60,11 @@ import {
 } from "~/server/db/schema";
 
 export const quizRouter = createTRPCRouter({
-  /** Get quiz config for an activity. */
+  /** Get quiz config for an activity (course teacher/admin or enrolled learners). */
   getQuiz: protectedProcedure
     .input(z.object({ activityId: z.number().int() }))
     .query(async ({ ctx, input }) => {
+      await assertActivityAccess(ctx.db, ctx, input.activityId);
       const [quiz] = await ctx.db
         .select()
         .from(quizzes)
@@ -133,10 +135,11 @@ export const quizRouter = createTRPCRouter({
       return quiz;
     }),
 
-  /** List questions for a quiz. */
+  /** List questions for a quiz (course teacher/admin or enrolled learners). */
   listQuestions: protectedProcedure
     .input(z.object({ activityId: z.number().int() }))
     .query(async ({ ctx, input }) => {
+      await assertActivityAccess(ctx.db, ctx, input.activityId);
       const questions = await ctx.db
         .select()
         .from(quizQuestions)

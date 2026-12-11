@@ -2,7 +2,11 @@ import { TRPCError } from "@trpc/server";
 import { and, count, eq, inArray, not, notInArray } from "drizzle-orm";
 import { z } from "zod";
 
-import { assertEnrolled, getActivityCourse } from "~/server/api/ownership";
+import {
+  assertActivityAccess,
+  assertEnrolled,
+  getActivityCourse,
+} from "~/server/api/ownership";
 import {
   assertOwnerOrAdmin,
   createTRPCRouter,
@@ -39,10 +43,11 @@ async function getCourseTeacherId(database: DB, activityId: number) {
 }
 
 export const workshopRouter = createTRPCRouter({
-  /** Get workshop settings. */
+  /** Get workshop settings (course teacher/admin or enrolled learners). */
   getWorkshop: protectedProcedure
     .input(z.object({ activityId: z.number().int() }))
     .query(async ({ ctx, input }) => {
+      await assertActivityAccess(ctx.db, ctx, input.activityId);
       const [workshop] = await ctx.db
         .select()
         .from(workshops)
@@ -259,6 +264,13 @@ export const workshopRouter = createTRPCRouter({
     .query(async ({ ctx, input }) => {
       const role = ctx.session.user.role;
       if (role === "teacher" || role === "admin") {
+        // Only the course's teacher (or an admin) may see all submissions —
+        // otherwise any teacher could read every student's work in any course.
+        const teacherId = await getCourseTeacherId(
+          ctx.db,
+          input.workshopActivityId,
+        );
+        assertOwnerOrAdmin(ctx, teacherId);
         return ctx.db
           .select()
           .from(workshopSubmissions)

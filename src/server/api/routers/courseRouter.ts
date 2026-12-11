@@ -94,10 +94,14 @@ export const courseRouter = createTRPCRouter({
       });
       if (!course) throw new TRPCError({ code: "NOT_FOUND" });
 
-      const { teacher, sessions, ...courseBase } = course;
+      // Never expose the enrollment access key on a public read; the detail
+      // page only needs to know whether a key is required. The actual value
+      // is only ever compared server-side inside enrollmentRouter.enroll.
+      const { teacher, sessions, accessKey, ...courseBase } = course;
 
       return {
         ...courseBase,
+        accessKeyRequired: Boolean(accessKey),
         teacherName: teacher?.name ?? null,
         teacherEmail: teacher?.email ?? null,
         teacherImage: teacher?.image ?? null,
@@ -130,7 +134,15 @@ export const courseRouter = createTRPCRouter({
         .where(eq(courseSessions.courseId, course.id))
         .orderBy(asc(courseSessions.dayOfWeek), asc(courseSessions.startTime));
 
-      return { ...course, sessions };
+      // Only the course teacher/admin gets the actual access key (the /teach
+      // edit form needs it); everyone else just learns whether one is required.
+      const { accessKey, ...courseBase } = course;
+      return {
+        ...courseBase,
+        accessKeyRequired: Boolean(accessKey),
+        accessKey: isOwner ? accessKey : null,
+        sessions,
+      };
     }),
 
   getTeacherCourses: teacherProcedure

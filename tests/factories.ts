@@ -88,6 +88,7 @@ export async function createTestCourse(
     categoryId: number;
     locationType: "online" | "onsite";
     status: "draft" | "published" | "archived";
+    accessKey: string | null;
   }> = {},
 ) {
   courseCounter++;
@@ -105,6 +106,7 @@ export async function createTestCourse(
       locationType: overrides.locationType ?? "online",
       teacherId,
       status: overrides.status ?? "published",
+      accessKey: overrides.accessKey ?? null,
     })
     .returning();
   if (!created) throw new Error("Failed to create test course");
