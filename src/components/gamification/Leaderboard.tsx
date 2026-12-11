@@ -4,7 +4,6 @@ import { TrophyOutlined } from "@ant-design/icons";
 import { Card, List, Tag, Typography } from "antd";
 
 interface Entry {
-  userId: string;
   name: string;
   points: number;
   rank: number;

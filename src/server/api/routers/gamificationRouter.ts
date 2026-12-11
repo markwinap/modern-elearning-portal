@@ -1,3 +1,4 @@
+import { TRPCError } from "@trpc/server";
 import { and, desc, eq, isNull } from "drizzle-orm";
 import { z } from "zod";
 
@@ -5,6 +6,7 @@ import {
   DEFAULT_GAMIFICATION_RULES,
   gamificationRulesSchema,
 } from "~/lib/gamification-rules";
+import { assertEnrolled } from "~/server/api/ownership";
 import {
   adminProcedure,
   createTRPCRouter,
@@ -102,6 +104,16 @@ export const gamificationRouter = createTRPCRouter({
   getLeaderboard: protectedProcedure
     .input(leaderboardInputSchema)
     .query(async ({ ctx, input }) => {
+      // Course-scoped leaderboards name the learners in a course — restrict
+      // them to the course teacher/admin or enrolled learners.
+      if (input.scope === "course") {
+        if (input.courseId == null)
+          throw new TRPCError({
+            code: "BAD_REQUEST",
+            message: "courseId is required for course scope",
+          });
+        await assertEnrolled(ctx.db, ctx, input.courseId);
+      }
       const [snapshot] = await ctx.db
         .select({
           entries: leaderboardSnapshots.entries,

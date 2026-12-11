@@ -1,9 +1,10 @@
-import { createHash, randomBytes } from "node:crypto";
+import { createHmac, randomBytes } from "node:crypto";
 
 import { and, eq, type ExtractTablesWithRelations } from "drizzle-orm";
 import type { PgTransaction } from "drizzle-orm/pg-core";
 import type { PostgresJsQueryResultHKT } from "drizzle-orm/postgres-js";
 
+import { env } from "~/env";
 import type { db } from "~/server/db";
 import type * as schema from "~/server/db/schema";
 import {
@@ -46,11 +47,13 @@ export function buildBadgeAssertionJson(assertion: {
     uid: assertion.uid,
     recipient: {
       type: "email",
-      identity: createHash("sha256")
+      // HMAC keyed with the server secret: a plain sha256 of an email with a
+      // public fixed salt is offline-guessable (emails are low-entropy), so
+      // the keyed hash keeps the recipient identity private to the issuer.
+      identity: createHmac("sha256", env.BETTER_AUTH_SECRET)
         .update(assertion.learnerEmail)
         .digest("hex"),
       hashed: true,
-      salt: "modern-elearning-portal",
     },
     badge: {
       type: "BadgeClass",

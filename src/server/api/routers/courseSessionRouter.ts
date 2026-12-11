@@ -5,7 +5,6 @@ import { z } from "zod";
 import {
   assertOwnerOrAdmin,
   createTRPCRouter,
-  protectedProcedure,
   teacherProcedure,
 } from "~/server/api/trpc";
 import { courses, courseSessions } from "~/server/db/schema";
@@ -26,9 +25,19 @@ const sessionInputSchema = z.object({
 
 /** On-site course session scheduling — nested under courseRouter as `course.session.*`. */
 export const courseSessionRouter = createTRPCRouter({
-  list: protectedProcedure
+  list: teacherProcedure
     .input(z.object({ courseId: z.number().int() }))
     .query(async ({ ctx, input }) => {
+      // Session times/locations are scheduling data — only the course
+      // teacher/admin may list them (learners see them via the course
+      // detail page for published courses).
+      const [course] = await ctx.db
+        .select({ teacherId: courses.teacherId })
+        .from(courses)
+        .where(eq(courses.id, input.courseId))
+        .limit(1);
+      if (!course) throw new TRPCError({ code: "NOT_FOUND" });
+      assertOwnerOrAdmin(ctx, course.teacherId);
       return ctx.db
         .select()
         .from(courseSessions)

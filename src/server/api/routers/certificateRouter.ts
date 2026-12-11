@@ -2,6 +2,7 @@ import { TRPCError } from "@trpc/server";
 import { desc, eq } from "drizzle-orm";
 import { z } from "zod";
 
+import { env } from "~/env";
 import { getOwnedCourse } from "~/server/api/ownership";
 import {
   assertOwnerOrAdmin,
@@ -118,8 +119,16 @@ export const certificateRouter = createTRPCRouter({
   verifyBadge: publicProcedure
     .input(z.object({ uid: z.string().min(1).max(64) }))
     .query(async ({ ctx, input }) => {
+      // Only public display fields — never the internal user/course ids.
       const [assertion] = await ctx.db
-        .select()
+        .select({
+          uid: badgeAssertions.uid,
+          name: badgeAssertions.name,
+          description: badgeAssertions.description,
+          issuedOn: badgeAssertions.issuedOn,
+          revokedAt: badgeAssertions.revokedAt,
+          expiresAt: badgeAssertions.expiresAt,
+        })
         .from(badgeAssertions)
         .where(eq(badgeAssertions.uid, input.uid))
         .limit(1);
@@ -133,12 +142,7 @@ export const certificateRouter = createTRPCRouter({
     }),
 
   badgeJson: publicProcedure
-    .input(
-      z.object({
-        uid: z.string().min(1).max(64),
-        baseUrl: z.string().url().default("http://localhost:3000"),
-      }),
-    )
+    .input(z.object({ uid: z.string().min(1).max(64) }))
     .query(async ({ ctx, input }) => {
       const [row] = await ctx.db
         .select({
@@ -161,7 +165,9 @@ export const certificateRouter = createTRPCRouter({
         courseTitle: row.courseTitle,
         issuedOn: row.assertion.issuedOn,
         expiresAt: row.assertion.expiresAt,
-        baseUrl: input.baseUrl,
+        // Trusted server-side origin — never take this from the caller, or
+        // the assertion's id/verificationUrl could point at an attacker site.
+        baseUrl: env.NEXT_PUBLIC_APP_URL,
       });
     }),
 

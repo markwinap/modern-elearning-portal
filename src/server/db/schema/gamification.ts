@@ -153,9 +153,7 @@ export const leaderboardSnapshots = createTable(
     period: d.varchar({ length: 32 }).notNull().default("allTime"),
     entries: d
       .jsonb()
-      .$type<
-        Array<{ userId: string; name: string; points: number; rank: number }>
-      >()
+      .$type<Array<{ name: string; points: number; rank: number }>>()
       .notNull()
       .default([]),
     calculatedAt: d

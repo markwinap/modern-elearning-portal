@@ -1,9 +1,15 @@
 // @vitest-environment node
 
 import { afterAll, describe, expect, it } from "vitest";
+import { inArray } from "drizzle-orm";
 
+import { env } from "~/env";
 import { db } from "~/server/db";
-import { workshopSubmissions } from "~/server/db/schema";
+import {
+  courseSessions,
+  learningPaths,
+  workshopSubmissions,
+} from "~/server/db/schema";
 import {
   createTestActivity,
   createTestCourse,
@@ -20,15 +26,23 @@ import { anonymousCaller, callerFor, expectTrpcError } from "./caller";
  * - accessKey must never be returned from public/signed-in course reads
  * - quiz + activity-content reads require enrollment (or ownership)
  * - workshop submission listing is owner/admin-scoped, not any-teacher
+ * - draft learning paths, course sessions, course structure reads, and
+ *   course leaderboards are gated (Batch F, 2026-12-11)
+ * - public badge reads expose no internal ids or raw recipient emails
  */
 describe("security gating", () => {
   const resourceIds = {
     users: [] as string[],
     courses: [] as number[],
+    pathIds: [] as number[],
   };
 
   afterAll(async () => {
     await deleteTestCourses(resourceIds.courses);
+    if (resourceIds.pathIds.length)
+      await db
+        .delete(learningPaths)
+        .where(inArray(learningPaths.id, resourceIds.pathIds));
     await deleteTestUsers(resourceIds.users);
   });
 
@@ -176,5 +190,185 @@ describe("security gating", () => {
     });
     expect(studentSubmissions.length).toBe(1);
     expect(studentSubmissions[0]?.userId).toBe(student.id);
+  }, 30000);
+
+  it("hides draft learning paths from non-admins", async () => {
+    const admin = await createTestUser({ role: "admin" });
+    const student = await createTestUser({ role: "student" });
+    resourceIds.users.push(admin.id, student.id);
+
+    const [draft] = await db
+      .insert(learningPaths)
+      .values({ title: "Draft gating path", status: "draft" })
+      .returning();
+    const [published] = await db
+      .insert(learningPaths)
+      .values({ title: "Published gating path", status: "published" })
+      .returning();
+    if (!draft || !published) throw new Error("Failed to create test paths");
+    resourceIds.pathIds.push(draft.id, published.id);
+
+    // Anonymous and signed-in students get NOT_FOUND for drafts…
+    await expectTrpcError(
+      anonymousCaller().learningPath.getById({ id: draft.id }),
+      "NOT_FOUND",
+    );
+    await expectTrpcError(
+      callerFor(student).learningPath.getById({ id: draft.id }),
+      "NOT_FOUND",
+    );
+
+    // …while admins still see them, and everyone sees published paths.
+    const asAdmin = await callerFor(admin).learningPath.getById({
+      id: draft.id,
+    });
+    expect(asAdmin.path.id).toBe(draft.id);
+    const asAnonymous = await anonymousCaller().learningPath.getById({
+      id: published.id,
+    });
+    expect(asAnonymous.path.id).toBe(published.id);
+  }, 30000);
+
+  it("restricts course session listing to the course owner or an admin", async () => {
+    const owner = await createTestUser({ role: "teacher" });
+    const otherTeacher = await createTestUser({ role: "teacher" });
+    resourceIds.users.push(owner.id, otherTeacher.id);
+
+    const course = await createTestCourse(owner.id);
+    resourceIds.courses.push(course.id);
+    await db.insert(courseSessions).values({
+      courseId: course.id,
+      dayOfWeek: 1,
+      startDate: "2026-01-05",
+      startTime: "09:00",
+      endTime: "10:30",
+      location: "Room 1",
+    });
+
+    // Session times/locations are scheduling data: non-owner teachers
+    // are rejected.
+    await expectTrpcError(
+      callerFor(otherTeacher).course.session.list({ courseId: course.id }),
+      "FORBIDDEN",
+    );
+
+    const sessions = await callerFor(owner).course.session.list({
+      courseId: course.id,
+    });
+    expect(sessions.length).toBe(1);
+  }, 30000);
+
+  it("restricts course structure reads to enrolled learners and the owner", async () => {
+    const teacher = await createTestUser({ role: "teacher" });
+    const enrolled = await createTestUser({ role: "student" });
+    const outsider = await createTestUser({ role: "student" });
+    resourceIds.users.push(teacher.id, enrolled.id, outsider.id);
+
+    const course = await createTestCourse(teacher.id);
+    resourceIds.courses.push(course.id);
+    const section = await createTestSection(course.id);
+    const activity = await createTestActivity(section.id, "quiz");
+    await createTestEnrollment(enrolled.id, course.id);
+
+    // An unenrolled student cannot read section structure, the activity
+    // list, the release state, or a single activity of an arbitrary course.
+    await expectTrpcError(
+      callerFor(outsider).section.listByCourse({ courseId: course.id }),
+      "FORBIDDEN",
+    );
+    await expectTrpcError(
+      callerFor(outsider).activity.listBySection({ sectionId: section.id }),
+      "FORBIDDEN",
+    );
+    await expectTrpcError(
+      callerFor(outsider).activity.getCourseReleaseState({
+        courseId: course.id,
+      }),
+      "FORBIDDEN",
+    );
+    await expectTrpcError(
+      callerFor(outsider).activity.getById({ id: activity.id }),
+      "FORBIDDEN",
+    );
+
+    // Enrolled learners and the course owner can read the structure.
+    const enrolledSections = await callerFor(enrolled).section.listByCourse({
+      courseId: course.id,
+    });
+    expect(enrolledSections.some((s) => s.id === section.id)).toBe(true);
+    const ownerSections = await callerFor(teacher).section.listByCourse({
+      courseId: course.id,
+    });
+    expect(ownerSections.some((s) => s.id === section.id)).toBe(true);
+    const enrolledActivity = await callerFor(enrolled).activity.getById({
+      id: activity.id,
+    });
+    expect(enrolledActivity.id).toBe(activity.id);
+  }, 30000);
+
+  it("restricts course-scoped leaderboards to enrolled learners", async () => {
+    const teacher = await createTestUser({ role: "teacher" });
+    const outsider = await createTestUser({ role: "student" });
+    resourceIds.users.push(teacher.id, outsider.id);
+
+    const course = await createTestCourse(teacher.id);
+    resourceIds.courses.push(course.id);
+
+    // Course leaderboards name the learners in a course — unenrolled
+    // students are rejected.
+    await expectTrpcError(
+      callerFor(outsider).gamification.getLeaderboard({
+        scope: "course",
+        courseId: course.id,
+      }),
+      "FORBIDDEN",
+    );
+
+    // Global leaderboards stay available to any signed-in user.
+    const global = await callerFor(outsider).gamification.getLeaderboard({
+      scope: "global",
+    });
+    expect(Array.isArray(global.entries)).toBe(true);
+  }, 30000);
+
+  it("exposes no internal ids or raw emails on public badge reads", async () => {
+    const teacher = await createTestUser({ role: "teacher" });
+    const student = await createTestUser({ role: "student" });
+    resourceIds.users.push(teacher.id, student.id);
+
+    const course = await createTestCourse(teacher.id);
+    resourceIds.courses.push(course.id);
+
+    await callerFor(teacher).certificate.issueManual({
+      courseId: course.id,
+      userId: student.id,
+    });
+    const [badge] = await callerFor(student).certificate.myBadges();
+    if (!badge) throw new Error("Expected a badge assertion");
+
+    // verifyBadge returns display fields only — no internal user/course ids.
+    const result = await anonymousCaller().certificate.verifyBadge({
+      uid: badge.uid,
+    });
+    if (result.reason === "not_found")
+      throw new Error("Expected a badge assertion");
+    expect(result.valid).toBe(true);
+    expect("userId" in result.assertion).toBe(false);
+    expect("courseId" in result.assertion).toBe(false);
+
+    // badgeJson hashes the recipient with a server-keyed HMAC (not the raw
+    // email, not a public-salt hash) and pins the origin to the trusted
+    // server env — callers cannot influence it.
+    const json = await anonymousCaller().certificate.badgeJson({
+      uid: badge.uid,
+    });
+    expect(json.recipient.identity).toMatch(/^[0-9a-f]{64}$/);
+    expect(json.recipient.identity).not.toBe(student.email);
+    expect(json.id).toBe(
+      `${env.NEXT_PUBLIC_APP_URL}/badge/${badge.uid}/assertion`,
+    );
+    expect(json.verification.verificationUrl).toBe(
+      `${env.NEXT_PUBLIC_APP_URL}/badge/${badge.uid}`,
+    );
   }, 30000);
 });

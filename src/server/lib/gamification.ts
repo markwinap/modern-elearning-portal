@@ -412,7 +412,6 @@ export async function processGamificationEvent(
 }
 
 export interface LeaderboardEntry {
-  userId: string;
   name: string;
   points: number;
   rank: number;
@@ -430,7 +429,6 @@ export async function getLeaderboardEntries(
 
   const rows = await database
     .select({
-      userId: pointsLedger.userId,
       name: user.name,
       total: sql<number>`coalesce(sum(${pointsLedger.amount}), 0)::int`,
     })
@@ -442,7 +440,6 @@ export async function getLeaderboardEntries(
     .limit(100);
 
   return rows.map((row, index) => ({
-    userId: row.userId,
     name: row.name ?? "Learner",
     points: row.total,
     rank: index + 1,

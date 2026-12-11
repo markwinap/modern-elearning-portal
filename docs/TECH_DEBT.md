@@ -283,15 +283,25 @@ of the page is audited. **Fix if it matters:** pass a custom `headerRender`
 (and render labeled month/year controls), or drop the built-in header for
 custom navigation.
 
-## 17. Question-bank numeric answers coerce through jsonb — OPEN (found 2026-12-11)
+## 17. Question-bank numeric answers coerce through jsonb — ✅ RESOLVED (2026-12-11)
 
 A purely numeric answer string (e.g. `"4"`) is stored as the JSON *number* `4`
-by the jsonb column (drizzle/postgres.js parameter coercion), so reads return
-`4` (number) instead of `"4"` (string). Consequences: `questionBank` CSV/GIFT
-export emits `""` for non-string answers (numeric answers export empty), and
-any strict string comparison against stored answers fails. Non-numeric answers
-(`"Paris"`, `"four"`) are unaffected. The integration tests deliberately use
-non-numeric answers and note this in a comment. **Fix:** normalize answers to
-strings on write (zod `z.string()` + explicit serialization) or teach the
-exporters to stringify JSON scalars; decide whether `correctAnswer` matching
-should coerce on compare.
+by the jsonb column (drizzle/postgres.js parameter coercion), so reads still
+return `4` (number) instead of `"4"` (string) — the storage layer is left
+as-is on purpose (no data migration). Both observed consequences are handled
+at the consumers instead:
+
+- **Export:** `questionBank.export` stringifies JSON scalars
+  (`answerToExportText` in `questionBankRouter.ts`), so numeric answers
+  export as `"4"` / `{=4}` instead of `""`.
+- **Grading:** `normalizeForGrading` in `src/lib/quiz.ts` coerces numeric
+  scalars to strings (top-level, inside arrays, and inside matching records),
+  so a student's `"4"` submission grades equal to a stored `4`.
+- **UI:** consumers already tolerate numeric scalars (`quiz-taker` falls back
+  to `JSON.stringify` for non-string/array answers).
+
+Regression tests: `tests/integration/questionBankRouter.test.ts` (numeric
+CSV/GIFT export) and `tests/integration/quizRouter.test.ts` (numeric short
+answer grading). Remaining nuance: raw reads (e.g. `questionBank.list`) still
+return JSON numbers for numeric answers — code comparing `correctAnswer`
+against strings must coerce, which grading and export now do.

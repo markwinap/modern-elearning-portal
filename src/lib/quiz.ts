@@ -133,9 +133,15 @@ function normalizeForGrading(
   value: QuizCorrectAnswer | QuizStudentAnswer,
 ): unknown {
   if (typeof value === "boolean") return String(value);
+  // jsonb coerces numeric answer strings ("4") into JSON numbers on write
+  // (see TECH_DEBT §17), so the stored side can arrive as a number at
+  // runtime — compare scalars as strings so "4" grades equal to 4.
+  if (typeof value === "number") return String(value);
   if (Array.isArray(value)) {
     const normalized = value.map((item) =>
-      typeof item === "boolean" ? String(item) : item,
+      typeof item === "boolean" || typeof item === "number"
+        ? String(item)
+        : item,
     );
     return type === "multiple_choice"
       ? normalized.sort((a, b) => String(a).localeCompare(String(b)))
@@ -143,7 +149,14 @@ function normalizeForGrading(
   }
   if (isRecord(value)) {
     return Object.fromEntries(
-      Object.entries(value).sort(([a], [b]) => a.localeCompare(b)),
+      Object.entries(value)
+        .map(([key, item]): [string, string] => [
+          key,
+          typeof item === "boolean" || typeof item === "number"
+            ? String(item)
+            : item,
+        ])
+        .sort(([a], [b]) => a.localeCompare(b)),
     );
   }
   return value;

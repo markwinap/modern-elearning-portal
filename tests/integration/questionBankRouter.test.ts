@@ -60,9 +60,10 @@ describe("questionBankRouter integration", () => {
     resourceIds.ownerIds.push(teacher.id);
 
     // NB: answers are non-numeric on purpose. The jsonb column coerces a
-    // purely numeric string ("4") into a JSON number on the way in, which
-    // would break the string-equality assertions below (and the CSV/GIFT
-    // export, which emits "" for non-string answers). Tracked as a follow-up.
+    // purely numeric string ("4") into a JSON number on the way in, so a
+    // raw read-back returns 4 (number), not "4" (string) — the equality
+    // assertion below needs a non-numeric answer. Export and grading now
+    // coerce JSON scalars to strings (TECH_DEBT §17).
     const result = await callerFor(teacher).questionBank.import({
       format: "csv",
       content: [
@@ -129,6 +130,29 @@ describe("questionBankRouter integration", () => {
       format: "gift",
     });
     expect(gift).toBe("What is 2+2?{=four}");
+  }, 30000);
+
+  it("exports numeric answers as text (jsonb stores them as numbers)", async () => {
+    const teacher = await createTestUser({ role: "teacher" });
+    resourceIds.users.push(teacher.id);
+    resourceIds.ownerIds.push(teacher.id);
+
+    // "12" is stored as the JSON number 12 by jsonb coercion — the export
+    // must stringify it instead of emitting "" (TECH_DEBT §17).
+    await callerFor(teacher).questionBank.create({
+      type: "short_answer",
+      prompt: "What is 6+6?",
+      correctAnswer: "12",
+      tags: [],
+    });
+
+    const csv = await callerFor(teacher).questionBank.export({ format: "csv" });
+    expect(csv).toContain('"What is 6+6?","12",');
+
+    const gift = await callerFor(teacher).questionBank.export({
+      format: "gift",
+    });
+    expect(gift).toBe("What is 6+6?{=12}");
   }, 30000);
 
   it("scopes bank reads and writes to the owner", async () => {

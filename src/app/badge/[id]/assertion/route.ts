@@ -9,10 +9,9 @@ interface Props {
 export async function GET(_request: Request, { params }: Props) {
   const { id } = await params;
   try {
-    const json = await api.certificate.badgeJson({
-      uid: id,
-      baseUrl: process.env.NEXT_PUBLIC_APP_URL ?? "http://localhost:3000",
-    });
+    // baseUrl is resolved server-side from NEXT_PUBLIC_APP_URL inside the
+    // procedure — callers cannot influence the assertion's origin.
+    const json = await api.certificate.badgeJson({ uid: id });
     return NextResponse.json(json);
   } catch {
     return NextResponse.json({ error: "Badge not found" }, { status: 404 });

@@ -71,6 +71,11 @@ export const learningPathRouter = createTRPCRouter({
         .where(eq(learningPaths.id, input.id))
         .limit(1);
       if (!path) throw new TRPCError({ code: "NOT_FOUND" });
+      // Draft/archived paths are only readable by admins (the admin
+      // learning-paths builder); everyone else sees published paths only.
+      const isAdmin = ctx.session?.user?.role === "admin";
+      if (path.status !== "published" && !isAdmin)
+        throw new TRPCError({ code: "NOT_FOUND" });
       const coursesInPath = await ctx.db
         .select({
           id: pathCourses.id,

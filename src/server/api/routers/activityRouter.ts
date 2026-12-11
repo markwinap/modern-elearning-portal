@@ -8,6 +8,7 @@ import {
   protectedProcedure,
   teacherProcedure,
 } from "~/server/api/trpc";
+import { assertActivityAccess, assertEnrolled } from "~/server/api/ownership";
 import { type db } from "~/server/db";
 import { getCourseReleaseState } from "~/server/lib/drip";
 import {
@@ -26,6 +27,16 @@ async function getCourseIdFromActivity(database: DB, activityId: number) {
     .from(activities)
     .innerJoin(courseSections, eq(activities.sectionId, courseSections.id))
     .where(eq(activities.id, activityId))
+    .limit(1);
+  return row?.courseId ?? null;
+}
+
+/** Get courseId from a section. */
+async function getCourseIdFromSection(database: DB, sectionId: number) {
+  const [row] = await database
+    .select({ courseId: courseSections.courseId })
+    .from(courseSections)
+    .where(eq(courseSections.id, sectionId))
     .limit(1);
   return row?.courseId ?? null;
 }
@@ -52,6 +63,9 @@ export const activityRouter = createTRPCRouter({
   getCourseReleaseState: protectedProcedure
     .input(z.object({ courseId: z.number().int() }))
     .query(async ({ ctx, input }) => {
+      // Release state reveals which activities are locked and why — only the
+      // course teacher/admin or an enrolled learner may ask for it.
+      await assertEnrolled(ctx.db, ctx, input.courseId);
       const state = await getCourseReleaseState(
         ctx.db,
         ctx.session.user.id,
@@ -117,6 +131,11 @@ export const activityRouter = createTRPCRouter({
   listBySection: protectedProcedure
     .input(z.object({ sectionId: z.number().int() }))
     .query(async ({ ctx, input }) => {
+      // Activity titles/structure are only readable by the course
+      // teacher/admin or an enrolled learner (mirrors content reads).
+      const courseId = await getCourseIdFromSection(ctx.db, input.sectionId);
+      if (!courseId) throw new TRPCError({ code: "NOT_FOUND" });
+      await assertEnrolled(ctx.db, ctx, courseId);
       return ctx.db
         .select()
         .from(activities)
@@ -133,9 +152,10 @@ export const activityRouter = createTRPCRouter({
         .where(eq(activities.id, input.id))
         .limit(1);
       if (!activity) throw new TRPCError({ code: "NOT_FOUND" });
+      // Course teacher/admin or an enrolled learner only — an unenrolled
+      // student must not read activity metadata of arbitrary courses.
+      const { courseId } = await assertActivityAccess(ctx.db, ctx, activity.id);
       if (ctx.session.user.role === "student") {
-        const courseId = await getCourseIdFromActivity(ctx.db, activity.id);
-        if (!courseId) throw new TRPCError({ code: "NOT_FOUND" });
         const releaseState = await getCourseReleaseState(
           ctx.db,
           ctx.session.user.id,

@@ -5,6 +5,7 @@ import { z } from "zod";
 import {
   isValidCorrectAnswerForType,
   isValidOptionsForType,
+  type QuizCorrectAnswer,
   quizCorrectAnswerSchema,
   quizOptionsSchema,
   quizQuestionTypeSchema,
@@ -27,6 +28,19 @@ import {
 } from "~/server/db/schema";
 
 const difficultySchema = z.enum(["easy", "medium", "hard"]);
+
+/**
+ * Stringify a jsonb-stored correct answer for CSV/GIFT export. Numeric
+ * answers coerce to JSON numbers through jsonb even though the declared
+ * type is string (TECH_DEBT §17) — export their text form instead of
+ * dropping them to an empty string.
+ */
+function answerToExportText(answer: QuizCorrectAnswer | null): string {
+  if (typeof answer === "string") return answer;
+  if (typeof answer === "number" || typeof answer === "boolean")
+    return String(answer);
+  return "";
+}
 const questionInputSchema = z
   .object({
     type: quizQuestionTypeSchema,
@@ -263,15 +277,14 @@ export const questionBankRouter = createTRPCRouter({
       if (input.format === "gift")
         return rows
           .map(
-            (row) =>
-              `${row.prompt}{=${typeof row.correctAnswer === "string" ? row.correctAnswer : ""}}`,
+            (row) => `${row.prompt}{=${answerToExportText(row.correctAnswer)}}`,
           )
           .join("\n");
       return [
         "prompt,answer,difficulty,tags",
         ...rows.map(
           (row) =>
-            `"${row.prompt.replaceAll('"', '""')}","${typeof row.correctAnswer === "string" ? row.correctAnswer.replaceAll('"', '""') : ""}",${row.difficulty},`,
+            `"${row.prompt.replaceAll('"', '""')}","${answerToExportText(row.correctAnswer).replaceAll('"', '""')}",${row.difficulty},`,
         ),
       ].join("\n");
     }),

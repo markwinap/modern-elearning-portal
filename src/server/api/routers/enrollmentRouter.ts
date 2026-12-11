@@ -1,4 +1,5 @@
 import { TRPCError } from "@trpc/server";
+import { createHash, timingSafeEqual } from "node:crypto";
 import { and, desc, eq, sql } from "drizzle-orm";
 import { z } from "zod";
 
@@ -20,6 +21,22 @@ import {
 
 /** Max student rows accepted in a single roster import. */
 const ROSTER_IMPORT_MAX_ROWS = 500;
+
+/**
+ * Constant-time access-key comparison. Both sides are SHA-256 hashed first so
+ * the comparison is length-independent and does not leak key length or
+ * content through timing.
+ */
+function accessKeysMatch(
+  expected: string,
+  actual: string | undefined,
+): boolean {
+  const expectedHash = createHash("sha256").update(expected).digest();
+  const actualHash = createHash("sha256")
+    .update(actual ?? "")
+    .digest();
+  return timingSafeEqual(expectedHash, actualHash);
+}
 
 interface RosterRow {
   /** 1-based line number in the uploaded CSV, for error reporting. */
@@ -86,7 +103,10 @@ export const enrollmentRouter = createTRPCRouter({
       if (!course) throw new TRPCError({ code: "NOT_FOUND" });
       if (course.status !== "published")
         throw new TRPCError({ code: "FORBIDDEN" });
-      if (course.accessKey && course.accessKey !== input.accessKey) {
+      if (
+        course.accessKey &&
+        !accessKeysMatch(course.accessKey, input.accessKey)
+      ) {
         throw new TRPCError({
           code: "FORBIDDEN",
           message: "Invalid access key",

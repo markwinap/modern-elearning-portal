@@ -8,6 +8,7 @@ import {
   protectedProcedure,
   teacherProcedure,
 } from "~/server/api/trpc";
+import { assertEnrolled } from "~/server/api/ownership";
 import {
   activities,
   courses,
@@ -90,6 +91,9 @@ export const sectionRouter = createTRPCRouter({
   listByCourse: protectedProcedure
     .input(z.object({ courseId: z.number().int() }))
     .query(async ({ ctx, input }) => {
+      // Section structure is only readable by the course teacher/admin or an
+      // enrolled learner (mirrors content reads).
+      await assertEnrolled(ctx.db, ctx, input.courseId);
       return ctx.db
         .select()
         .from(courseSections)

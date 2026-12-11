@@ -1,5 +1,10 @@
+// @vitest-environment node
+
+import { createHash, createHmac } from "node:crypto";
+
 import { describe, expect, it } from "vitest";
 
+import { env } from "~/env";
 import { escapeXml, renderCertificateSvg } from "~/lib/certificate-render";
 import {
   buildBadgeAssertionJson,
@@ -71,6 +76,16 @@ describe("serials and badge metadata", () => {
     expect(json.id).toBe("https://learn.example.com/badge/BADGE-1/assertion");
     expect(json.recipient.hashed).toBe(true);
     expect(json.recipient.identity).toMatch(/^[a-f0-9]{64}$/);
+    // Identity is a server-keyed HMAC — not a public-salt sha256, which is
+    // offline-guessable for low-entropy emails (M2, 2026-12-11).
+    expect(json.recipient.identity).toBe(
+      createHmac("sha256", env.BETTER_AUTH_SECRET)
+        .update("learner@example.com")
+        .digest("hex"),
+    );
+    expect(json.recipient.identity).not.toBe(
+      createHash("sha256").update("learner@example.com").digest("hex"),
+    );
     expect(json.badge.name).toBe("Compliance Badge");
     expect(json.expires).toBe("2027-01-15T00:00:00.000Z");
   });

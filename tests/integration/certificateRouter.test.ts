@@ -158,9 +158,10 @@ describe("certificateRouter integration", () => {
     const [badge] = await callerFor(student).certificate.myBadges();
     if (!badge) throw new Error("Expected a badge assertion");
 
+    // baseUrl is resolved server-side from NEXT_PUBLIC_APP_URL — callers
+    // cannot pass one (assertion origin must stay trusted).
     const assertion = await anonymousCaller().certificate.badgeJson({
       uid: badge.uid,
-      baseUrl: "https://example.test",
     });
     expect(assertion["@context"]).toBe("https://w3id.org/openbadges/v2");
     expect(assertion.uid).toBe(badge.uid);
