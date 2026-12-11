@@ -1,13 +1,16 @@
 "use client";
 
+import { LeftOutlined, RightOutlined } from "@ant-design/icons";
 import { useMemo, useState } from "react";
 import {
   Badge,
+  Button,
   Card,
   Col,
   Empty,
   List,
   Row,
+  Select,
   Space,
   Spin,
   Tag,
@@ -42,6 +45,21 @@ const TYPE_META: Record<
   assignment: { label: "Assignment", color: "gold", dot: "gold" },
   session: { label: "Session", color: "green", dot: "green" },
 };
+
+/** Short month names (Jan, Feb, …) for the accessible header select. */
+const MONTH_OPTIONS = Array.from({ length: 12 }, (_, index) => ({
+  value: index + 1,
+  label: dayjs().month(index).format("MMM"),
+}));
+
+/** Same 20-year window antd's built-in year select uses. */
+function yearOptions(year: number) {
+  const start = year - 10;
+  return Array.from({ length: 20 }, (_, index) => ({
+    value: start + index,
+    label: String(start + index),
+  }));
+}
 
 export function CalendarView() {
   const trpc = useTRPC();
@@ -92,6 +110,47 @@ export function CalendarView() {
             <Spin spinning={isPending}>
               <Calendar
                 defaultValue={dayjs()}
+                // Custom header: antd's built-in year/month selects render
+                // no accessible name (TECH_DEBT §16). These controls carry
+                // aria-labels; the date/month/year mode radios of the
+                // default header are dropped — this calendar is date-only.
+                headerRender={({ value, onChange }) => (
+                  <div
+                    style={{
+                      display: "flex",
+                      alignItems: "center",
+                      gap: 8,
+                      flexWrap: "wrap",
+                      padding: "0 4px 12px",
+                    }}
+                  >
+                    <Button
+                      aria-label="Previous month"
+                      icon={<LeftOutlined />}
+                      onClick={() => onChange(value.subtract(1, "month"))}
+                    />
+                    <Button onClick={() => onChange(dayjs())}>Today</Button>
+                    <Button
+                      aria-label="Next month"
+                      icon={<RightOutlined />}
+                      onClick={() => onChange(value.add(1, "month"))}
+                    />
+                    <Select
+                      aria-label="Month"
+                      value={value.month() + 1}
+                      options={MONTH_OPTIONS}
+                      onChange={(month) => onChange(value.month(month - 1))}
+                      popupMatchSelectWidth={false}
+                    />
+                    <Select
+                      aria-label="Year"
+                      value={value.year()}
+                      options={yearOptions(value.year())}
+                      onChange={(year) => onChange(value.year(year))}
+                      popupMatchSelectWidth={false}
+                    />
+                  </div>
+                )}
                 onPanelChange={(date) => setCurrent(date)}
                 onSelect={(date) => setSelected(date)}
                 cellRender={(date, info) => {

@@ -271,17 +271,20 @@ was cleared on 2026-12-09 (105 → 0) could silently regress with any dependency
 **Remedy.** Add an `audit` CI job (`pnpm audit --audit-level=moderate`) and/or
 `.github/dependabot.yml` for the pnpm ecosystem.
 
-## 16. antd Calendar header controls are unlabeled — OPEN (found 2026-12-11)
+## 16. antd Calendar header controls are unlabeled — ✅ RESOLVED (2026-12-11)
 
 The built-in year/month `<Select>`s in antd Calendar's header render no
-`<label>`, `aria-label`, or placeholder — axe flags both as `label` (critical)
-on `/calendar`. antd exposes no prop to label them (the inputs are internal to
-`CalendarHeader`). The a11y spec (`e2e/accessibility/authenticated.spec.ts`)
-excludes `.ant-picker-calendar-year-select .ant-select-input` and
-`.ant-picker-calendar-month-select .ant-select-input` with a comment; the rest
-of the page is audited. **Fix if it matters:** pass a custom `headerRender`
-(and render labeled month/year controls), or drop the built-in header for
-custom navigation.
+`<label>`, `aria-label`, or placeholder — axe flagged both as `label`
+(critical) on `/calendar`. antd exposes no prop to label them (the inputs
+are internal to `CalendarHeader`). **Fix applied:** the calendar page now
+passes a custom `headerRender` (`src/app/(dashboard)/calendar/
+_components/calendar-view.tsx`) rendering its own labeled controls —
+previous/next month buttons (`aria-label`), a Today button, and month/year
+`Select`s with `aria-label`s. The default header's date/month/year mode
+radios are dropped (the calendar is date-only). The a11y spec's exclusions
+for the built-in selects are removed, so the whole `/calendar` page is
+audited with no exclusions; `e2e/student/calendar.spec.ts` drives the new
+Month combobox instead of the built-in select.
 
 ## 17. Question-bank numeric answers coerce through jsonb — ✅ RESOLVED (2026-12-11)
 

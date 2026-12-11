@@ -51,19 +51,22 @@ test.describe("learner calendar", () => {
     await page.goto("/calendar");
     await expect(page.locator(".ant-picker-calendar")).toBeVisible();
 
-    // The calendar's month select uses short month names (Jan, Feb, …) and
-    // renders its options in a virtualized list, so keyboard navigation is
-    // the reliable path: ArrowDown highlights the next month (wrapping at
-    // December), Enter selects it.
+    // The accessible header's Month combobox (aria-label="Month") lists
+    // short month names (Jan, Feb, …); pick the next month from the dropdown.
     const nextMonth = dayjs().add(1, "month").format("MMM");
-    const monthSelect = page.locator(".ant-picker-calendar-month-select");
+    const monthSelect = page.getByRole("combobox", { name: "Month" });
     await monthSelect.click();
-    await page.keyboard.press("ArrowDown");
-    await page.keyboard.press("Enter");
+    const nextMonthOption = page.getByRole("option", { name: nextMonth });
+    await nextMonthOption.click();
 
-    // The panel now displays the next month; the event window refetch for it
-    // completes without erroring.
-    await expect(monthSelect).toContainText(nextMonth);
+    // The dropdown closes and the Month select shows the next month; the
+    // panel now displays it and the event window refetch completes without
+    // erroring. (antd 6 / rc-select 1.6 renders the selected label inside
+    // `.ant-select-content`, so assert on the select's wrapper.)
+    await expect(nextMonthOption).toBeHidden();
+    await expect(
+      page.locator(".ant-select").filter({ has: monthSelect }),
+    ).toContainText(nextMonth);
     await expect(page.locator(".ant-picker-calendar")).toBeVisible();
   });
 });

@@ -28,13 +28,10 @@ test.describe("authenticated pages a11y", () => {
   test("calendar page has no detectable a11y violations", async ({ page }) => {
     await page.goto("/calendar");
     await page.locator("h1").first().waitFor({ state: "visible" });
-    const results = await new AxeBuilder({ page })
-      // antd Calendar's built-in year/month header selects render no label
-      // (upstream gap — see docs/TECH_DEBT.md §16); the rest of the page,
-      // including the agenda panel and calendar grid, is audited.
-      .exclude(".ant-picker-calendar-year-select .ant-select-input")
-      .exclude(".ant-picker-calendar-month-select .ant-select-input")
-      .analyze();
+    // The custom calendar header (TECH_DEBT §16, fixed 2026-12-11) labels
+    // every control, so the whole page — header, grid, and agenda panel —
+    // is audited with no exclusions.
+    const results = await new AxeBuilder({ page }).analyze();
     expect(results.violations).toEqual([]);
   });
 
