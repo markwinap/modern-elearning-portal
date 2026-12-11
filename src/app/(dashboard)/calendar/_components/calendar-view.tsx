@@ -80,9 +80,11 @@ export function CalendarView() {
 
   return (
     <>
-      <Typography.Title level={2} style={{ marginBottom: 24 }}>
+      {/* Raw h1 (not Typography.Title) so the page has a level-one heading
+          without the 38px Title size; matches the dashboard page pattern. */}
+      <h1 style={{ marginBottom: 24, fontSize: 30, fontWeight: 600 }}>
         Calendar
-      </Typography.Title>
+      </h1>
 
       <Row gutter={[24, 24]}>
         <Col xs={24} lg={17}>

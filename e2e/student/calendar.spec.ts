@@ -21,8 +21,9 @@ test.describe("learner calendar", () => {
     await navLink.click();
     await expect(page).toHaveURL(/\/calendar/);
 
+    // Page title is an h1 (satisfies the page-has-heading-one a11y rule).
     await expect(
-      page.getByRole("heading", { level: 2, name: "Calendar" }),
+      page.getByRole("heading", { level: 1, name: "Calendar" }),
     ).toBeVisible();
     await expect(page.locator(".ant-picker-calendar")).toBeVisible();
     await expect(page.getByText(/^Agenda —/).first()).toBeVisible();

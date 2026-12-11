@@ -100,7 +100,11 @@ function NotificationPreferencesSection() {
 
   return (
     <>
-      <Typography.Title level={5}>Email Notifications</Typography.Title>
+      {/* level 2 keeps the outline valid (h1 → h2); fontSize pinned to the
+          old level-5 size to preserve the visual hierarchy inside the card. */}
+      <Typography.Title level={2} style={{ fontSize: 16 }}>
+        Email Notifications
+      </Typography.Title>
       <Space orientation="vertical" style={{ width: "100%" }}>
         <div>
           <Switch
@@ -124,6 +128,7 @@ function NotificationPreferencesSection() {
             options={DIGEST_OPTIONS}
             style={{ width: 200 }}
             disabled={!emailEnabled}
+            aria-label="Digest frequency"
           />
         </div>
 
@@ -173,9 +178,11 @@ export function ProfileForm({ user }: Props) {
   return (
     <>
       {contextHolder}
-      <Typography.Title level={2} style={{ marginBottom: 24 }}>
+      {/* Raw h1 (not Typography.Title) so the page has a level-one heading
+          without the 38px Title size; matches the dashboard page pattern. */}
+      <h1 style={{ marginBottom: 24, fontSize: 30, fontWeight: 600 }}>
         My Profile
-      </Typography.Title>
+      </h1>
 
       <Row gutter={[24, 24]}>
         {/* Avatar card */}
@@ -192,9 +199,11 @@ export function ProfileForm({ user }: Props) {
                 icon={<UserOutlined />}
                 style={{ background: token.colorPrimary }}
               />
-              <Typography.Title level={4} style={{ margin: 0 }}>
+              {/* Not a heading — keeps the document outline flat (h1 page
+                  title, h2 sections) so heading-order never skips a level. */}
+              <Typography.Text strong style={{ fontSize: 20 }}>
                 {user.name}
-              </Typography.Title>
+              </Typography.Text>
               <Typography.Text type="secondary">{user.email}</Typography.Text>
               <Tag color={ROLE_COLORS[user.role ?? "student"] ?? "default"}>
                 {user.role ?? "student"}
@@ -209,7 +218,7 @@ export function ProfileForm({ user }: Props) {
             <Form
               form={profileForm}
               layout="vertical"
-              initialValues={{ name: user.name }}
+              initialValues={{ name: user.name, email: user.email }}
               onFinish={handleProfileSave}
             >
               <Form.Item
@@ -222,10 +231,11 @@ export function ProfileForm({ user }: Props) {
                 <Input prefix={<UserOutlined />} placeholder="Your name" />
               </Form.Item>
 
-              <Form.Item label="Email">
+              {/* name="email" so the Form.Item label is associated with the
+                  (disabled) input — axe `label` requires an association. */}
+              <Form.Item label="Email" name="email">
                 <Input
                   prefix={<MailOutlined />}
-                  value={user.email}
                   disabled
                   style={{ color: token.colorTextSecondary }}
                 />
@@ -240,7 +250,11 @@ export function ProfileForm({ user }: Props) {
 
             <Divider />
 
-            <Typography.Title level={5}>Change Password</Typography.Title>
+            {/* level 2 keeps the outline valid (h1 → h2); fontSize pinned to
+                the old level-5 size to preserve the visual hierarchy. */}
+            <Typography.Title level={2} style={{ fontSize: 16 }}>
+              Change Password
+            </Typography.Title>
             <Form
               form={passwordForm}
               layout="vertical"

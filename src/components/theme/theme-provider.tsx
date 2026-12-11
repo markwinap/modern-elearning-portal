@@ -68,6 +68,29 @@ export function ThemeProvider({ children, fontFamily }: ThemeProviderProps) {
             ...(isDark
               ? {}
               : { colorError: "#CF1322", colorErrorText: "#CF1322" }),
+            // Filled/outlined preset tags use palette step 7 as text on the
+            // step-1 tinted background: gold measured 2.75:1 (#d48806 on
+            // #fffbe6) and green 3.37:1 (#389e0d on #f6ffed) — both below AA.
+            // Darken the two text steps in light mode (gold palette step 9,
+            // green palette step 8). Override BOTH the flat (gold7) and legacy
+            // dashed (gold-7) palette keys: antd emits both forms to the same
+            // CSS variable (--ant-gold-7), and the dashed key is emitted last
+            // (appended by the derivative's colorPalettes), so overriding only
+            // the flat key is silently overwritten by the palette default.
+            ...(isDark
+              ? {}
+              : {
+                  gold7: "#874d00",
+                  "gold-7": "#874d00",
+                  green7: "#237804",
+                  "green-7": "#237804",
+                }),
+            // Secondary/description text (colorTextDescription) defaults to
+            // 45% alpha — 3.36:1 on white, below AA. 65% passes in both
+            // modes.
+            colorTextDescription: isDark
+              ? "rgba(255, 255, 255, 0.65)"
+              : "rgba(0, 0, 0, 0.65)",
           },
           algorithm: isDark ? theme.darkAlgorithm : theme.defaultAlgorithm,
           hashed: false,

@@ -91,7 +91,11 @@ export function DataPrivacySection({ role }: Props) {
   return (
     <>
       {contextHolder}
-      <Typography.Title level={5}>Data &amp; Privacy</Typography.Title>
+      {/* level 2 keeps the outline valid (h1 → h2); fontSize pinned to the
+          old level-5 size to preserve the visual hierarchy inside the card. */}
+      <Typography.Title level={2} style={{ fontSize: 16 }}>
+        Data &amp; Privacy
+      </Typography.Title>
       <Space orientation="vertical" style={{ width: "100%" }}>
         <div>
           <Typography.Text type="secondary">
@@ -109,7 +113,10 @@ export function DataPrivacySection({ role }: Props) {
 
         {role !== "admin" && (
           <>
-            <Typography.Title level={5} style={{ color: "#cf1322" }}>
+            <Typography.Title
+              level={2}
+              style={{ color: "#cf1322", fontSize: 16 }}
+            >
               Danger Zone
             </Typography.Title>
             <Typography.Text type="secondary">

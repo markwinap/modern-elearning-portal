@@ -152,7 +152,11 @@ export function TwoFactorSection() {
   return (
     <>
       {contextHolder}
-      <Typography.Title level={5}>Two-Factor Authentication</Typography.Title>
+      {/* level 2 keeps the outline valid (h1 → h2); fontSize pinned to the
+          old level-5 size to preserve the visual hierarchy inside the card. */}
+      <Typography.Title level={2} style={{ fontSize: 16 }}>
+        Two-Factor Authentication
+      </Typography.Title>
       <Space orientation="vertical" style={{ width: "100%" }}>
         <div>
           <Typography.Text type="secondary">
