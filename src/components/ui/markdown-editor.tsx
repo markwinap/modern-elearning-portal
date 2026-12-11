@@ -1,6 +1,5 @@
 "use client";
 
-import { useMemo } from "react";
 import dynamic from "next/dynamic";
 
 // Dynamically import to avoid SSR issues — MDXEditor uses browser-only APIs
@@ -74,10 +73,9 @@ interface Props {
 }
 
 export function MarkdownEditor({ markdown, onChange }: Props) {
-  // Memoize the component to avoid re-mounting on every parent render
-  const Editor = useMemo(
-    () => <MDXEditor markdown={markdown} onChange={onChange} />,
-    [markdown, onChange],
-  );
-  return Editor;
+  // NOTE: MDXEditor only reads `markdown` when the component mounts — a
+  // changed prop on an already-mounted editor is ignored. Callers must pass
+  // a stable `key` per document (e.g. the page id) so switching documents
+  // remounts the editor with the new content.
+  return <MDXEditor markdown={markdown} onChange={onChange} />;
 }

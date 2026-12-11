@@ -208,7 +208,15 @@ export function WikiEditor({ activityId }: Props) {
                 value={title}
                 onChange={(e) => setTitle(e.target.value)}
               />
-              <MarkdownEditor markdown={content} onChange={setContent} />
+              {/* MDXEditor only reads `markdown` at mount — the key forces a
+                  remount when switching pages (or back to a new page) so the
+                  editor shows the selected page's content instead of the
+                  stale document. */}
+              <MarkdownEditor
+                key={selectedPage?.id ?? "new"}
+                markdown={content}
+                onChange={setContent}
+              />
             </Space>
           </Card>
         </Space>
