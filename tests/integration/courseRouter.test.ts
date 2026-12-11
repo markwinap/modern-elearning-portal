@@ -158,10 +158,13 @@ describe("courseRouter integration", () => {
 
     await expect(
       ownerCaller.course.deleteDraft({ id: publishedCourse.id }),
-    ).rejects.toThrow("Only draft courses can be deleted");
+    ).rejects.toMatchObject({
+      code: "BAD_REQUEST",
+      message: "Only draft courses can be deleted",
+    });
     await expect(
       otherCaller.course.deleteDraft({ id: draftCourse.id }),
-    ).rejects.toThrow();
+    ).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 
   it("prevents students from creating courses", async () => {

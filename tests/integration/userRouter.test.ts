@@ -1,11 +1,11 @@
 // @vitest-environment node
 
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { afterAll, describe, expect, it } from "vitest";
 
 import { auth } from "~/server/better-auth";
 import { db } from "~/server/db";
-import { account, session, user } from "~/server/db/schema";
+import { account, auditLogs, session, user } from "~/server/db/schema";
 import {
   createTestCourse,
   createTestEnrollment,
@@ -13,7 +13,7 @@ import {
   deleteTestCourses,
   deleteTestUsers,
 } from "../factories";
-import { callerFor, expectTrpcError } from "./caller";
+import { anonymousCaller, callerFor, expectTrpcError } from "./caller";
 
 describe("userRouter integration", () => {
   const resourceIds = {
@@ -128,5 +128,133 @@ describe("userRouter integration", () => {
       callerFor(admin).user.deleteAccount({ password: "whatever" }),
       "BAD_REQUEST",
     );
+  }, 30000);
+
+  it("rejects non-admins from admin procedures", async () => {
+    const teacher = await createTestUser({ role: "teacher" });
+    resourceIds.users.push(teacher.id);
+
+    await expectTrpcError(callerFor(teacher).user.listUsers({}), "FORBIDDEN");
+    await expectTrpcError(anonymousCaller().user.listUsers({}), "UNAUTHORIZED");
+    await expectTrpcError(
+      callerFor(teacher).user.banUser({ userId: teacher.id, reason: "x" }),
+      "FORBIDDEN",
+    );
+  }, 30000);
+
+  it("lets admins list users and read platform stats", async () => {
+    const admin = await createTestUser({ role: "admin" });
+    resourceIds.users.push(admin.id);
+
+    const adminCaller = callerFor(admin);
+    const listed = await adminCaller.user.listUsers({ page: 1, limit: 100 });
+    // listUsers caps at 100 rows and has no stable ordering, so on a busy
+    // shared database a specific user can fall off the first page. Assert the
+    // admin receives well-formed user rows rather than a specific member.
+    expect(Array.isArray(listed)).toBe(true);
+    expect(listed.length).toBeGreaterThan(0);
+    expect(
+      listed.every(
+        (u) => typeof u.id === "string" && typeof u.email === "string",
+      ),
+    ).toBe(true);
+
+    const stats = await adminCaller.user.getStats();
+    expect(stats.users).toBeGreaterThanOrEqual(1);
+    expect(stats.courses).toBeGreaterThanOrEqual(0);
+    expect(stats.enrollments).toBeGreaterThanOrEqual(0);
+  }, 30000);
+
+  it("lets admins change roles and audit the change", async () => {
+    const admin = await createTestUser({ role: "admin" });
+    const student = await createTestUser({ role: "student" });
+    resourceIds.users.push(admin.id, student.id);
+
+    await callerFor(admin).user.setRole({
+      userId: student.id,
+      role: "teacher",
+    });
+
+    const [updated] = await db
+      .select({ role: user.role })
+      .from(user)
+      .where(eq(user.id, student.id))
+      .limit(1);
+    expect(updated?.role).toBe("teacher");
+
+    const [audit] = await db
+      .select()
+      .from(auditLogs)
+      .where(
+        and(
+          eq(auditLogs.action, "user.setRole"),
+          eq(auditLogs.actorId, admin.id),
+        ),
+      )
+      .limit(1);
+    expect(audit?.resourceId).toBe(student.id);
+  }, 30000);
+
+  it("bans and unbans users", async () => {
+    const admin = await createTestUser({ role: "admin" });
+    const student = await createTestUser({ role: "student" });
+    resourceIds.users.push(admin.id, student.id);
+
+    const adminCaller = callerFor(admin);
+    await adminCaller.user.banUser({
+      userId: student.id,
+      reason: "Spamming the forums",
+    });
+
+    const [banned] = await db
+      .select({ banned: user.banned, banReason: user.banReason })
+      .from(user)
+      .where(eq(user.id, student.id))
+      .limit(1);
+    expect(banned?.banned).toBe(true);
+    expect(banned?.banReason).toBe("Spamming the forums");
+
+    await adminCaller.user.unbanUser({ userId: student.id });
+
+    const [unbanned] = await db
+      .select({ banned: user.banned, banReason: user.banReason })
+      .from(user)
+      .where(eq(user.id, student.id))
+      .limit(1);
+    expect(unbanned?.banned).toBe(false);
+    expect(unbanned?.banReason).toBeNull();
+  }, 30000);
+
+  it("rejects banned sessions on protected procedures", async () => {
+    const student = await createTestUser({ role: "student" });
+    resourceIds.users.push(student.id);
+
+    const bannedCaller = callerFor({
+      id: student.id,
+      name: student.name,
+      email: student.email,
+      role: "student",
+      banned: true,
+    });
+
+    await expectTrpcError(bannedCaller.user.getMe(), "FORBIDDEN");
+    await expectTrpcError(
+      bannedCaller.enrollment.getMyEnrollments(),
+      "FORBIDDEN",
+    );
+  }, 30000);
+
+  it("lists teaching staff for teachers only", async () => {
+    const teacher = await createTestUser({ role: "teacher" });
+    const admin = await createTestUser({ role: "admin" });
+    const student = await createTestUser({ role: "student" });
+    resourceIds.users.push(teacher.id, admin.id, student.id);
+
+    const staff = await callerFor(teacher).user.listTeachers();
+    expect(staff.some((u) => u.id === teacher.id)).toBe(true);
+    expect(staff.some((u) => u.id === admin.id)).toBe(true);
+    expect(staff.some((u) => u.id === student.id)).toBe(false);
+
+    await expectTrpcError(callerFor(student).user.listTeachers(), "FORBIDDEN");
   }, 30000);
 });

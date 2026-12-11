@@ -1,7 +1,7 @@
 // @vitest-environment node
 
 import { afterAll, describe, expect, it } from "vitest";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
 import { appRouter } from "~/server/api/root";
 import { createCallerFactory } from "~/server/api/trpc";
@@ -36,11 +36,23 @@ describe("skills and learning paths", () => {
   const resourceIds = {
     users: [] as string[],
     courses: [] as number[],
+    skills: [] as number[],
+    paths: [] as number[],
   };
 
   afterAll(async () => {
-    await db.delete(skills).where(sql`true`);
-    await db.delete(learningPaths).where(sql`true`);
+    // Scope cleanup to this file's resources: deleting a skill cascades to
+    // user_skills (its userId FK has no cascade) and deleting a path
+    // cascades to path_courses and path_enrollments. Wiping the shared
+    // tables wholesale would race with parallel vitest workers.
+    if (resourceIds.skills.length) {
+      await db.delete(skills).where(inArray(skills.id, resourceIds.skills));
+    }
+    if (resourceIds.paths.length) {
+      await db
+        .delete(learningPaths)
+        .where(inArray(learningPaths.id, resourceIds.paths));
+    }
     await deleteTestCourses(resourceIds.courses);
     await deleteTestUsers(resourceIds.users);
   });
@@ -59,6 +71,7 @@ describe("skills and learning paths", () => {
       .values({ name: "Critical Thinking" })
       .returning();
     if (!skill) throw new Error("Failed to create skill");
+    resourceIds.skills.push(skill.id);
     await db
       .insert(courseSkills)
       .values({ courseId: course.id, skillId: skill.id, weight: 60 });
@@ -85,6 +98,7 @@ describe("skills and learning paths", () => {
       .values({ name: "Communication" })
       .returning();
     if (!skill) throw new Error("Failed to create skill");
+    resourceIds.skills.push(skill.id);
     const course = await createTestCourse(teacher.id);
     resourceIds.courses.push(course.id);
     resourceIds.users.push(teacher.id);
@@ -112,6 +126,7 @@ describe("skills and learning paths", () => {
       .values({ title: "Leadership track", status: "published" })
       .returning();
     if (!path) throw new Error("Failed to create path");
+    resourceIds.paths.push(path.id);
     await db.insert(pathCourses).values([
       { pathId: path.id, courseId: courseA.id, order: 0 },
       {
@@ -149,10 +164,6 @@ describe("skills and learning paths", () => {
         ),
       );
     expect(enrollment).toBeDefined();
-
-    await db.delete(pathEnrollments).where(sql`true`);
-    await db.delete(pathCourses).where(sql`true`);
-    await db.delete(learningPaths).where(sql`true`);
   }, 20_000);
 
   it("awards points on skill attainment via gamification event", async () => {
@@ -174,6 +185,7 @@ describe("skills and learning paths", () => {
       .values({ name: "Problem Solving" })
       .returning();
     if (!skill) throw new Error("Failed to create skill");
+    resourceIds.skills.push(skill.id);
     await db
       .insert(courseSkills)
       .values({ courseId: course.id, skillId: skill.id, weight: 100 });
@@ -208,6 +220,7 @@ describe("skills and learning paths", () => {
       .values({ title: "Draft path", status: "draft" })
       .returning();
     if (!draftPath) throw new Error("Failed to create path");
+    resourceIds.paths.push(draftPath.id);
 
     const adminCaller = createCaller({
       db,

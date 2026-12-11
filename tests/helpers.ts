@@ -5,6 +5,7 @@ export function createTestSession(user: {
   name: string;
   email: string;
   role: "student" | "teacher" | "admin";
+  banned?: boolean | null;
 }): Session {
   const now = new Date();
   return {
@@ -15,8 +16,8 @@ export function createTestSession(user: {
       emailVerified: true,
       image: null,
       role: user.role,
-      banned: false,
-      banReason: null,
+      banned: user.banned ?? false,
+      banReason: user.banned ? "Banned for testing" : null,
       banExpires: null,
       twoFactorEnabled: false,
       createdAt: now,

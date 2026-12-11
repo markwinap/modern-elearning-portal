@@ -13,6 +13,8 @@ export type TestUser = {
   name: string;
   email: string;
   role: "student" | "teacher" | "admin";
+  /** Simulate a banned session — auth middlewares must reject it. */
+  banned?: boolean | null;
 };
 
 /** Build an authenticated tRPC caller for the given (test) user. */
