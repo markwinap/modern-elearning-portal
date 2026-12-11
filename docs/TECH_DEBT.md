@@ -56,6 +56,13 @@ migration's SQL by hand via `docker exec … psql` (done for `0019`).
 > is now a safe no-op on them and provisions fresh DBs (CI/prod) correctly. A CI **migrations** job
 > now applies the chain to a fresh Postgres *and* fails on any `schema.ts` drift. `db:migrate` is
 > safe for fresh/production databases; `db:push` remains the dev-iteration tool.
+>
+> **Follow-up (2026-12-11):** migrations `0019`–`0021` (2FA, announcement scheduling, assignments)
+> were committed but applied to the dev/test DBs out-of-band (`db:push` / manual SQL), so their
+> journal rows are absent — `drizzle.__drizzle_migrations` stops at `0018` (19 rows) in both.
+> `db:migrate` on an existing dev/test DB would therefore re-apply `0019`–`0021` and fail on the
+> already-present columns/tables. Fresh DBs (CI/prod) apply the full `0000`–`0021` chain cleanly;
+> keep using `db:push` for dev/test iteration.
 
 **Problem (historical).** `drizzle/` contained 18 committed migrations (`0000`–`0017`, latest
 2026-09-29) and the dev database had applied all of them, but the project's actual workflow was
@@ -122,10 +129,10 @@ flat-config invocation. Update CI and `lint:fix` accordingly.
 > `tests/integration/caller.ts` helper (55 new tests total; suite now 175). Coverage thresholds
 > raised from the decorative 1% to a real gate: **55% statements / 40% branches / 50% functions /
 > 55% lines** (measured baseline 61.2 / 46.2 / 56.0 / 62.5 — ~6 points of headroom on each).
-> Routers still uncovered: user, audit, category, skill, learningPath, dashboard, section,
-> settings, activity, enrollment, notification, lesson, page, progress (only `markActivity` is
-> exercised, via `gamification.test.ts`), questionBank, textMedia, url — add them router-by-router
-> the same way.
+> Routers still uncovered (Batch C, 2026-12-11, added enrollment, user-admin, questionBank, and
+> notification): audit, category, skill, learningPath, dashboard, section, settings, activity,
+> lesson, page, progress (only `markActivity` is exercised, via `gamification.test.ts`), textMedia,
+> url — add them router-by-router the same way.
 
 **Problem (historical).** `vitest.config.ts` set all coverage thresholds to **1%** — CI could never fail on
 coverage. Only 6 of 29 tRPC routers have integration tests (`authz`, `courseRouter`,
@@ -263,3 +270,28 @@ was cleared on 2026-12-09 (105 → 0) could silently regress with any dependency
 
 **Remedy.** Add an `audit` CI job (`pnpm audit --audit-level=moderate`) and/or
 `.github/dependabot.yml` for the pnpm ecosystem.
+
+## 16. antd Calendar header controls are unlabeled — OPEN (found 2026-12-11)
+
+The built-in year/month `<Select>`s in antd Calendar's header render no
+`<label>`, `aria-label`, or placeholder — axe flags both as `label` (critical)
+on `/calendar`. antd exposes no prop to label them (the inputs are internal to
+`CalendarHeader`). The a11y spec (`e2e/accessibility/authenticated.spec.ts`)
+excludes `.ant-picker-calendar-year-select .ant-select-input` and
+`.ant-picker-calendar-month-select .ant-select-input` with a comment; the rest
+of the page is audited. **Fix if it matters:** pass a custom `headerRender`
+(and render labeled month/year controls), or drop the built-in header for
+custom navigation.
+
+## 17. Question-bank numeric answers coerce through jsonb — OPEN (found 2026-12-11)
+
+A purely numeric answer string (e.g. `"4"`) is stored as the JSON *number* `4`
+by the jsonb column (drizzle/postgres.js parameter coercion), so reads return
+`4` (number) instead of `"4"` (string). Consequences: `questionBank` CSV/GIFT
+export emits `""` for non-string answers (numeric answers export empty), and
+any strict string comparison against stored answers fails. Non-numeric answers
+(`"Paris"`, `"four"`) are unaffected. The integration tests deliberately use
+non-numeric answers and note this in a comment. **Fix:** normalize answers to
+strings on write (zod `z.string()` + explicit serialization) or teach the
+exporters to stringify JSON scalars; decide whether `correctAnswer` matching
+should coerce on compare.

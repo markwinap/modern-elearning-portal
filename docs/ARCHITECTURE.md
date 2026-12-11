@@ -1,6 +1,7 @@
 # Architecture — Deep Analysis
 
-> Last updated: 2026-12-09 (post security-hardening + dependency-upgrade pass).
+> Last updated: 2026-12-11 (post Batch A–C remediation: security gating, XSS sanitization,
+> integration coverage; migration range corrected to `0000`–`0021`).
 > Companion docs: [TECH_DEBT.md](TECH_DEBT.md), [MISSING_FEATURES.md](MISSING_FEATURES.md),
 > [SUGGESTIONS.md](SUGGESTIONS.md), [USER_FLOWS.md](USER_FLOWS.md), [PENDING_ITEMS.md](PENDING_ITEMS.md).
 > Conventions for agents live in [`AGENTS.md`](../AGENTS.md); the role permission matrix lives in
@@ -98,23 +99,35 @@ discussion/wiki branches to the caller's own content unless they are an admin.
 - Route handlers: `/api/auth/[...all]` (the only REST-ish surface besides uploads).
 - Email/password + optional GitHub OAuth; email verification page exists
   (`/(auth)/verify-email`); Resend powers transactional email (`RESEND_API_KEY`).
+- **Two-factor auth** (better-auth `twoFactor` plugin): any user can enable/disable 2FA from the
+  profile page (`profile/_components/two-factor-section.tsx`); backup codes live in `two_factor`.
+- **Admin impersonation** (better-auth `admin` plugin): admins can impersonate a user — the session
+  carries `impersonatedBy`, the swap/stop is audit-logged, and other admins cannot be impersonated.
 - Route-group guards: `(dashboard)/layout.tsx` requires a session; `(admin)/layout.tsx` requires
   the admin role. Both use `getSession()` server-side.
 
 ## 5. Data layer
 
-- **One schema file**: `src/server/db/schema.ts` (~1.9k lines, 64 table/enum declarations).
+- **Schema split by domain** under `src/server/db/schema/` — `primitives.ts` (table factory +
+  tsvector), `auth.ts`, `catalog.ts`, `content.ts`, `learning.ts`, `grades.ts`,
+  `communication.ts`, `gamification.ts`, and `relations.ts` (all `relations()` config, so domain
+  files stay free of cross-imports). `src/server/db/schema.ts` is a re-export barrel, so consumers
+  keep importing `~/server/db/schema` and `drizzle.config.ts` is unchanged (TECH_DEBT §10).
 - App tables use the `createTable` factory → `pg-drizzle_` prefix, integer identity PKs.
-- Auth tables (`user`, `session`, `account`, `verification`) use bare `pgTable` with text PKs —
-  they are declared in the same schema file and **are managed by `pnpm db:push`** (the historic
+- Auth tables (`user`, `session`, `account`, `verification`, `two_factor`) use bare `pgTable` with
+  text PKs — declared in `schema/auth.ts` and **managed by `pnpm db:push`** (the historic
   `tablesFilter` that excluded them was removed 2026-12-09; see TECH_DEBT §1).
-- Enums: `user_role`, `activity_type` (8 types), `course_status`, `course_location_type`,
+- Enums: `user_role`, `activity_type` (9 types — assignment added in migration `0021`),
+  `course_status`, `course_location_type`,
   `enrollment_status`, `enrollment_role`, plus release-rule and gamification enums.
 - Client: `src/server/db/index.ts` — prefers `TEST_DATABASE_URL` over `DATABASE_URL` **outside
   production only** (guard added during hardening so a prod deploy can never hit the test DB).
-- Migrations: `drizzle/` holds 18 committed migrations (applied to the dev DB), but they **lag
-  `schema.ts`** (no `session.impersonated_by`; stale scaffold table) — `db:push` is the operative
-  workflow until the history is re-baselined (TECH_DEBT §2).
+- Migrations: `drizzle/` holds 22 committed migrations (`0000`–`0021`), in sync with the schema and
+  validated against a **fresh** database by CI; `db:migrate` is the fresh/production deploy path.
+  **Gotcha:** the dev/test DBs' `drizzle.__drizzle_migrations` journal stops at `0018` —
+  migrations `0019`–`0021` (2FA, announcement scheduling, assignments) were applied via
+  `db:push`/by hand, so `db:migrate` on an existing dev/test DB would re-apply them and fail.
+  Use `db:push` for dev/test iteration (TECH_DEBT §2).
 
 ### Domain map (top-level entities)
 

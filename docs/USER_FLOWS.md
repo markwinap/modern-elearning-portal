@@ -1,7 +1,7 @@
 # User Flows
 
 > Maps the primary journeys through the app, with the routes, tRPC routers, and authorization
-> rules each step touches. Verified 2026-12-09. Permission details:
+> rules each step touches. Verified 2026-12-11. Permission details:
 > [ROLE_PERMISSION_MATRIX.md](../ROLE_PERMISSION_MATRIX.md); internals: [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## 1. Onboarding & authentication
@@ -18,6 +18,9 @@ Register (/(auth)/register)
 - Guards: `(dashboard)/layout.tsx` requires a session; `(admin)/layout.tsx` requires `admin`.
 - Banned users are rejected at the tRPC middleware layer (not just the page guard).
 - Forgot/reset password: `/(auth)/forgot-password` → `/(auth)/reset-password`.
+- Account self-service (profile page): enable/disable two-factor auth (better-auth `twoFactor`
+  plugin; backup codes in `two_factor`), export personal data, or delete the account
+  (`userRouter.exportData`/`deleteAccount`); admins cannot delete their own account.
 
 ## 2. Student: discover → enroll → learn → complete
 
@@ -34,7 +37,8 @@ Register (/(auth)/register)
    `section_release_rules`): date, days-since-enrollment, prerequisite activity completion/score,
    or manual instructor release. Enforced server-side via `assertActivityAccess()`.
 4. **Activity types**: file download, lesson (branching node graph), page (rich text), text &
-   media, URL embed, wiki (read + propose revisions), quiz, workshop.
+   media, URL embed, wiki (read + propose revisions), quiz, workshop, assignment (submit with a
+   late policy).
 5. **Progress**: `progressRouter` records completion by view/submit/grade/time-spent; course
    progress rolls up on the dashboard ("continue learning", deadlines, announcements,
    recommendations).
@@ -83,11 +87,11 @@ E2E coverage: `e2e/student/quiz-taking.spec.ts`, `e2e/student/quiz-answers.spec.
   → /teach/courses/[id]/edit          (metadata, schedule, enrollment mode, cover image upload)
   → /teach/courses/[id]/sections      (sectionRouter: ordered, visible/hidden)
   → /teach/courses/[id]/activities/[activityId]
-        per-type editors: file | lesson | page | quiz | text-media | url | wiki | workshop
+        per-type editors: file | lesson | page | quiz | text-media | url | wiki | workshop | assignment
         quiz editor: question types, config, draws from question bank (questionBankRouter)
         release rules per activity/section
   → publish (courseRouter: draft → published)
-  → /teach/courses/[id]/enrollments   (approve/reject/waitlist, status changes)
+  → /teach/courses/[id]/enrollments   (approve/reject/waitlist, status changes, CSV roster import)
   → /teach/courses/[id]/announcements (pin, manage)
   → /teach/courses/[id]/gradebook     (categoryManager: weighted categories; grade submission)
   → /teach/courses/[id]/insights      (enrollment counts, activity insights, quiz item analysis)
@@ -102,7 +106,8 @@ their own courses; admins bypass.
 `/admin` (adminProcedure + route guard):
 
 - **Users** (`userRouter`): list, change role (student/teacher/admin), ban/unban (reason,
-  expiry) — banned users are blocked at tRPC middleware.
+  expiry), impersonate (better-auth `admin` plugin, audit-logged) — banned users are blocked at
+  tRPC middleware.
 - **Courses** (`courseRouter` admin procs): platform-wide list, reassign teacher, archive.
 - **Categories**: tree CRUD (reads public, writes admin).
 - **Skills**: skill/category CRUD + map skills to courses/activities.

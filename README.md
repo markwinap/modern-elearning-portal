@@ -106,11 +106,15 @@ pnpm dev                  # http://localhost:3000
 > apply schema changes to **both** databases: `pnpm db:push` for `DATABASE_URL`, then
 > `DATABASE_URL=<test-url> pnpm db:push` for the test database.
 >
-> **Migrations:** the committed chain in `drizzle/` (`0000`–`0018`) is in sync with `schema.ts`
+> **Migrations:** the committed chain in `drizzle/` (`0000`–`0021`) is in sync with the schema
 > and is validated against a fresh database by CI. Use `pnpm db:migrate` to provision a **fresh**
 > database (the production deploy path). For day-to-day schema iteration on an existing dev
-> database, `pnpm db:push` is the tool; after editing `schema.ts`, run `pnpm db:generate` and
-> commit the migration so the chain stays in sync (a CI job fails on drift).
+> database, `pnpm db:push` is the tool; after editing the schema (domain files under
+> `src/server/db/schema/`), run `pnpm db:generate` and commit the migration so the chain stays in
+> sync (a CI job fails on drift). **Gotcha:** the dev/test databases' migration journal
+> (`drizzle.__drizzle_migrations`) only records up to `0018` — migrations `0019`–`0021` were
+> applied out-of-band, so `pnpm db:migrate` on an existing dev/test DB would re-apply them and
+> fail. Use `pnpm db:push` on existing dev/test databases (see docs/TECH_DEBT.md §2).
 
 ## Scripts
 
