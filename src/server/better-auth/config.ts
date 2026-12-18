@@ -66,7 +66,16 @@ async function auditImpersonationSession(
 }
 
 export const auth = betterAuth({
-  baseURL: env.NEXT_PUBLIC_APP_URL,
+  // Resolve the base URL from the incoming request instead of hardcoding it, so
+  // auth works on the Vercel production domain, every preview deployment, and
+  // localhost in dev. `allowedHosts` is an allowlist of host patterns (wildcards
+  // supported); requests from any other host fall back to NEXT_PUBLIC_APP_URL.
+  // See better-auth's DynamicBaseURLConfig.
+  baseURL: {
+    allowedHosts: ["*.vercel.app"],
+    protocol: "https",
+    fallback: env.NEXT_PUBLIC_APP_URL,
+  },
   secret: env.BETTER_AUTH_SECRET,
   database: drizzleAdapter(db, {
     provider: "pg",
@@ -135,10 +144,12 @@ export const auth = betterAuth({
     github: {
       clientId: env.BETTER_AUTH_GITHUB_CLIENT_ID,
       clientSecret: env.BETTER_AUTH_GITHUB_CLIENT_SECRET,
-      redirectURI: `${env.NEXT_PUBLIC_APP_URL}/api/auth/callback/github`,
+      // No explicit redirectURI: better-auth derives it from the resolved
+      // (dynamic) baseURL, so the OAuth callback matches the request's domain.
     },
   },
-  trustedOrigins: [env.NEXT_PUBLIC_APP_URL],
+  // trustedOrigins is derived from baseURL.allowedHosts plus the fallback
+  // origin, so it is intentionally not hardcoded here.
   rateLimit: {
     enabled: env.NODE_ENV === "production",
     window: 60,
